@@ -71,6 +71,8 @@ object I18n {
         "cat.alerts.desc" to "Show a banner on screen when chat text appears.",
         "cat.corpses" to "Mineshaft Corpses",
         "cat.corpses.desc" to "Post corpse counts to party chat in mineshafts.",
+        "cat.slayer" to "Slayer",
+        "cat.slayer.desc" to "Big health text under your own slayer boss.",
         "cat.invite" to "Auto Party Invite",
         "cat.invite.desc" to "Auto-invite players that PM you !invite.",
         "cat.highlights" to "Entity Highlights",
@@ -115,6 +117,12 @@ object I18n {
         "chatrules.delay_notice" to "§7Running §f{1} §7in §e{0}s",
         "chatrules.legend" to "§7Ch: ANY/PC/GC/AC/PM/SYS · s: click to set 0-10s send delay · Aa: green=ignore case, red=exact · Ab=contains  .*=regex",
         "chatrules.add" to "Add Rule",
+        "chatrules.toggle_key" to "Toggle key: {0}",
+        "chatrules.toggle_listening" to "Press a key...",
+        "chatrules.toggle_on" to "§a[ChatRules] Enabled",
+        "chatrules.toggle_off" to "§c[ChatRules] Disabled",
+        "chatrules.include_self" to "Match own messages",
+        "chatrules.skip_self_log" to "§7[ChatRules] §8skipped own: §7{0}",
 
         // chat sounds page
         "sounds.match_hint" to "match text",
@@ -212,6 +220,12 @@ object I18n {
         "corpses.line5" to "§7Brief:    §f/pc Corpses (4): 2l 1u 1vg",
         "corpses.line6" to "§7Tokens: §9l §7=Lapis  §8t §7=Tungsten  §6u §7=Umber  §fvg §7=Vanguard",
 
+        // slayer page
+        "slayer.title" to "Slayer Boss Health",
+        "slayer.size" to "§7Text size: §f{0}% §7({1} blocks tall)",
+        "slayer.hint" to "§7Reads the health line from the hologram above your own slayer boss",
+        "slayer.hint2" to "§7and draws it large under its feet · visible through walls",
+
         // auto party invite page
         "invite.invite_log" to "Invite Log",
         "invite.line1" to "§7Invites a player when their private message is exactly §f!invite§7.",
@@ -269,6 +283,8 @@ object I18n {
         "cat.alerts.desc" to "聊天出现指定文字时在屏幕上显示横幅。",
         "cat.corpses" to "矿井尸体播报",
         "cat.corpses.desc" to "在矿井中把尸体数量发到队伍频道。",
+        "cat.slayer" to "Slayer",
+        "cat.slayer.desc" to "在自己的 Slayer boss 脚下用大字显示血量。",
         "cat.invite" to "自动组队邀请",
         "cat.invite.desc" to "私信你 !invite 时自动邀请入队。",
         "cat.highlights" to "实体高亮",
@@ -313,6 +329,12 @@ object I18n {
         "chatrules.delay_notice" to "§e{0}s §7后执行 §f{1}",
         "chatrules.legend" to "§7频道：ANY/PC/GC/AC/PM/SYS · s：点击设置0-10秒发送延时 · Aa：绿=忽略大小写，红=精确 · Ab=包含  .*=正则",
         "chatrules.add" to "添加规则",
+        "chatrules.toggle_key" to "热键：{0}",
+        "chatrules.toggle_listening" to "按下任意键…",
+        "chatrules.toggle_on" to "§a[聊天规则] 已开启",
+        "chatrules.toggle_off" to "§c[聊天规则] 已关闭",
+        "chatrules.include_self" to "匹配自己的消息",
+        "chatrules.skip_self_log" to "§7[聊天规则] §8跳过自己的消息：§7{0}",
 
         // chat sounds page
         "sounds.match_hint" to "匹配文本",
@@ -409,6 +431,12 @@ object I18n {
         "corpses.line4" to "§7详细：§f/pc Frozen Corpses (4): 2x Lapis, 1x Umber, 1x Vanguard",
         "corpses.line5" to "§7简略：§f/pc Corpses (4): 2l 1u 1vg",
         "corpses.line6" to "§7代号：§9l §7=Lapis  §8t §7=Tungsten  §6u §7=Umber  §fvg §7=Vanguard",
+
+        // slayer page
+        "slayer.title" to "Slayer Boss 血量",
+        "slayer.size" to "§7文字大小：§f{0}% §7（高 {1} 格）",
+        "slayer.hint" to "§7读取自己 Slayer boss 头顶全息上的血量那一行，",
+        "slayer.hint2" to "§7在它脚下用大字显示 · 隔墙可见",
 
         // auto party invite page
         "invite.invite_log" to "邀请日志",

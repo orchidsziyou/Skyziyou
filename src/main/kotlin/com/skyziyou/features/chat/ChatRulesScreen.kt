@@ -3,11 +3,14 @@ package com.skyziyou.features.chat
 import com.skyziyou.BaseConfigScreen
 import com.skyziyou.ChatRuleEntry
 import com.skyziyou.I18n
+import com.skyziyou.Keys
 import com.skyziyou.SkyButton
 import com.skyziyou.SkyTheme
 import com.skyziyou.SkyziyouConfig
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.EditBox
+import net.minecraft.client.input.KeyEvent
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
 /**
@@ -21,9 +24,15 @@ class ChatRulesScreen : BaseConfigScreen("cat.chatrules") {
 
     private var scroll = 0
 
+    /** While true, the next key press or mouse click becomes the feature toggle key. */
+    private var listeningForKey = false
+
+    /** Rebuilt in [buildPage]; the capture handler updates its caption directly. */
+    private lateinit var toggleKeyWidget: SkyButton
+
     private val rowH = 25
-    // toggles end at y=46, column headers occupy 48-57, first row starts at 58
-    private val startY = 58
+    // toggles occupy y=26 and y=48, column headers sit at startY-10, first row starts at startY
+    private val startY = 80
 
     override fun buildPage() {
         val left = centerX(348)
@@ -44,6 +53,12 @@ class ChatRulesScreen : BaseConfigScreen("cat.chatrules") {
         addRenderableWidget(
             toggleButton(I18n.t("common.hypixel_only"), SkyziyouConfig.chatRulesHypixelOnly, left + 228, 26, 120) {
                 SkyziyouConfig.chatRulesHypixelOnly = it
+            },
+        )
+        // second row: testing aid that also lets rules react to the local player's own lines
+        addRenderableWidget(
+            toggleButton(I18n.t("chatrules.include_self"), SkyziyouConfig.chatRulesIncludeSelf, left, 48, 170) {
+                SkyziyouConfig.chatRulesIncludeSelf = it
             },
         )
 
@@ -112,13 +127,43 @@ class ChatRulesScreen : BaseConfigScreen("cat.chatrules") {
             )
         }
 
+        // bottom row: [toggle hotkey] [add rule]
+        toggleKeyWidget = SkyButton(left, height - 30, 140, 20, toggleKeyLabel()) {
+            listeningForKey = true
+            it.message = Component.literal(I18n.t("chatrules.toggle_listening"))
+        }
+        addRenderableWidget(toggleKeyWidget)
+
         addRenderableWidget(
-            SkyButton(centerX(200), height - 30, 200, 20, Component.literal(I18n.t("chatrules.add"))) {
+            SkyButton(left + 148, height - 30, 200, 20, Component.literal(I18n.t("chatrules.add"))) {
                 entries.add(ChatRuleEntry())
                 scroll = maxScroll()
                 rebuildWidgets()
             },
         )
+    }
+
+    override fun keyPressed(event: KeyEvent): Boolean {
+        val keyCode = Keys.fromRawKey(event.key())
+        if (listeningForKey) {
+            // ESC cancels the binding instead of setting it; any other key is captured
+            if (keyCode != Keys.ESCAPE) SkyziyouConfig.chatRulesToggleKey = keyCode
+            listeningForKey = false
+            rebuildWidgets()
+            return true
+        }
+        return super.keyPressed(event)
+    }
+
+    override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
+        if (listeningForKey) {
+            // mouse buttons 0-7 are valid bindings too, normalized to the stored numbering
+            SkyziyouConfig.chatRulesToggleKey = Keys.fromRawMouse(event.button())
+            listeningForKey = false
+            rebuildWidgets()
+            return true
+        }
+        return super.mouseClicked(event, doubleClick)
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -162,6 +207,19 @@ class ChatRulesScreen : BaseConfigScreen("cat.chatrules") {
 
     private fun caseLabel(rule: ChatRuleEntry): Component =
         Component.literal(if (rule.ignoreCase) "§aAa" else "§cAa")
+
+    /** Caption of the toggle-key button, flagging clashes with the wheel or a shortcut. */
+    private fun toggleKeyLabel(): Component {
+        val key = SkyziyouConfig.chatRulesToggleKey
+        val name = Keys.displayNameOrNull(key) ?: I18n.t("common.not_set")
+        var label = I18n.t("chatrules.toggle_key", name)
+        if (key != Keys.UNKNOWN) {
+            val clash = key == SkyziyouConfig.keybind ||
+                SkyziyouConfig.shortcuts.any { it.enabled && it.key == key }
+            if (clash) label += " §c⚠"
+        }
+        return Component.literal(label)
+    }
 
     private fun nextChannel(currentName: String): ChatChannel {
         val channels = ChatChannel.selectable

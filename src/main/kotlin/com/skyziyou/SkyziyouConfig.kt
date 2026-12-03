@@ -187,6 +187,20 @@ object SkyziyouConfig {
     /** Only evaluate rules while connected to Hypixel (checked via server brand). */
     var chatRulesHypixelOnly: Boolean = true
 
+    /**
+     * Also evaluate lines that were authored by the local player (their own party/guild/
+     * all chat echo). Off by default: a rule whose action posts a message that matches
+     * itself would otherwise keep re-triggering. Mainly useful for testing.
+     */
+    var chatRulesIncludeSelf: Boolean = false
+
+    /**
+     * Key that toggles the whole Chat Rules feature in game (0-7 = mouse buttons);
+     * [Keys.UNKNOWN] when unbound. Only the master switch flips — the individual
+     * rule on/off flags are never touched.
+     */
+    var chatRulesToggleKey: Int = Keys.UNKNOWN
+
     /** User-defined chat match -> action rules; see [ChatRuleEntry]. */
     val chatRules: MutableList<ChatRuleEntry> = mutableListOf()
 
@@ -270,6 +284,12 @@ object SkyziyouConfig {
 
     /** Highlight distance in blocks (8-48); outlines are visible through walls inside this range. */
     var corpseHighlightRange: Int = 24
+
+    /** Draw the player's own slayer boss health under its feet; see com.skyziyou.features.slayer.SlayerHealthDisplay. */
+    var slayerHealthEnabled: Boolean = true
+
+    /** Size of that text in percent (50-300); 100 makes one text line 0.9 blocks tall. */
+    var slayerHealthSize: Int = 100
 
     private val file: Path
         get() = FabricLoader.getInstance().configDir.resolve("skyziyou.json")
@@ -443,6 +463,8 @@ object SkyziyouConfig {
             prim("chatRulesEnabled")?.let { chatRulesEnabled = it.asBoolean }
             prim("chatRulesLog")?.let { chatRulesLog = it.asBoolean }
             prim("chatRulesHypixelOnly")?.let { chatRulesHypixelOnly = it.asBoolean }
+            prim("chatRulesIncludeSelf")?.let { chatRulesIncludeSelf = it.asBoolean }
+            prim("chatRulesToggleKey")?.let { chatRulesToggleKey = it.asInt }
             obj.getAsJsonArray("chatRules")?.let { array ->
                 chatRules.clear()
                 for (element in array) {
@@ -551,6 +573,9 @@ object SkyziyouConfig {
             prim("corpseReportDetailed")?.let { corpseReportDetailed = it.asBoolean }
             prim("corpseHighlightEnabled")?.let { corpseHighlightEnabled = it.asBoolean }
             prim("corpseHighlightRange")?.let { corpseHighlightRange = it.asInt.coerceIn(8, 48) }
+            // slayer boss health display
+            prim("slayerHealthEnabled")?.let { slayerHealthEnabled = it.asBoolean }
+            prim("slayerHealthSize")?.let { slayerHealthSize = it.asInt.coerceIn(50, 300) }
             // custom command aliases; malformed entries are skipped entirely
             prim("aliasesEnabled")?.let { aliasesEnabled = it.asBoolean }
             prim("aliasesLog")?.let { aliasesLog = it.asBoolean }
@@ -644,6 +669,8 @@ object SkyziyouConfig {
             obj.addProperty("chatRulesEnabled", chatRulesEnabled)
             obj.addProperty("chatRulesLog", chatRulesLog)
             obj.addProperty("chatRulesHypixelOnly", chatRulesHypixelOnly)
+            obj.addProperty("chatRulesIncludeSelf", chatRulesIncludeSelf)
+            obj.addProperty("chatRulesToggleKey", chatRulesToggleKey)
             val chatRuleArray = com.google.gson.JsonArray()
             chatRules.forEach { rule ->
                 val entryObj = com.google.gson.JsonObject()
@@ -715,6 +742,8 @@ object SkyziyouConfig {
             obj.addProperty("corpseReportDetailed", corpseReportDetailed)
             obj.addProperty("corpseHighlightEnabled", corpseHighlightEnabled)
             obj.addProperty("corpseHighlightRange", corpseHighlightRange)
+            obj.addProperty("slayerHealthEnabled", slayerHealthEnabled)
+            obj.addProperty("slayerHealthSize", slayerHealthSize)
             obj.addProperty("aliasesEnabled", aliasesEnabled)
             obj.addProperty("aliasesLog", aliasesLog)
             val aliasArray = com.google.gson.JsonArray()

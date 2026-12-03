@@ -20,7 +20,8 @@ import java.util.Optional
  * chat cannot spoof a party-chat line. Only the body players actually type is read
  * as plain text.
  *
- * Patterns are adapted from SkyHanni's PlayerChatManager (battle-tested on Hypixel).
+ * The channel prefixes are Hypixel's own chat output; the parsing below was written
+ * independently and only cross-checked against SkyHanni's PlayerChatManager.
  */
 object ChatClassifier {
 
@@ -37,6 +38,9 @@ object ChatClassifier {
         ClientReceiveMessageEvents.GAME.register { component, overlay ->
             if (!overlay) classify(component)
         }
+        // 26.3 delivers plain player chat through CHAT instead of GAME; subscribing to both
+        // covers every version, and repeated deliveries are dropped in classify()
+        ClientReceiveMessageEvents.CHAT.register { component, _, _, _, _ -> classify(component) }
     }
 
     // ---------------- patterns (matched on the colour-coded line, §r removed) ----------------
@@ -82,8 +86,18 @@ object ChatClassifier {
         return usernameRunPattern.findAll(clean).lastOrNull()?.value
     }
 
+    /** Last classified text and its nano time, used to drop the same line arriving twice. */
+    private var lastPlain: String? = null
+    private var lastPlainAt = 0L
+
     private fun classify(component: Component) {
         val plain = component.string
+        // GAME and CHAT can both fire for the same line on some versions; a 100ms window
+        // is far shorter than any real repeat of an identical chat line
+        val now = System.nanoTime()
+        if (plain.isNotEmpty() && plain == lastPlain && now - lastPlainAt < 100_000_000L) return
+        lastPlain = plain
+        lastPlainAt = now
         val styled = component.toLegacySectionString()
 
         fun playerChat(

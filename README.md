@@ -58,6 +58,8 @@
   - 占位符：`[player]` = 发送者昵称、`[me]` = 自己的昵称；正则模式额外支持 `$1`–`$9` 捕获组替换
   - 频道前缀按服务器下发的 § 颜色码识别，玩家无法通过打字伪造队伍 / 公会消息触发规则
   - 每条规则 3 秒冷却，所有动作经全局队列按 1 秒一条限速发送（断线自动清空），可限定仅 Hypixel 生效
+  - **匹配自己的消息**（默认关闭）：默认会忽略自己发出的队伍/公会/公共消息回显，避免规则动作自己触发自己；打开后可匹配自己的消息（便于单人测试，注意可能形成循环）。开启 `Log` 时，被跳过的自己消息会在聊天栏提示一行
+  - **一键临时开关**：页面底部可绑定一个热键（点击后按任意键 / 鼠标键，Esc 取消），游戏中按下即切换整个功能的总开关——规则本身的启用状态不受影响，关闭时还会丢弃尚未到点的延时动作。切换时本地聊天栏输出提示，并在屏幕中上方弹出一次横幅（受 Screen Alerts 总开关控制）；与轮盘键或某个快捷键冲突时按钮显示 `§c⚠`
   - 全新安装首次启动自带两条公会频道示例规则：`@[me] !i` → `/p [player]`、`@[me] boop` → `/boop [player]`（正则匹配，可自由修改或删除，仅生成一次）
 - **Chat Sounds（聊天音效）**：和自定义聊天规则一样按聊天内容匹配，但命中后**只在本地播放音效**（不发包、不发消息），在 "Chat Sounds" 子页面配置
   - 内置 23 种原版音效（经验球"叮"、音符盒、猫叫、狗叫、升级、铃铛、末影龙等），无需资源包
@@ -284,7 +286,7 @@ src/main/
 │       ├── ActionQueue.kt      # 全局命令/聊天限速队列（1 秒一条，断线清空）
 │       ├── chat/               # 统一聊天频道识别 + 自定义聊天规则
 │       │   ├── ChatChannel.kt / ChatClassifier.kt
-│       │   └── ChatRulesFeature.kt / ChatRulesScreen.kt
+│       │   └── ChatRulesFeature.kt / ChatRulesScreen.kt / ChatRulesToggle.kt
 │       ├── sound/              # 聊天内容匹配后播放原版内置音效（精选音效表）
 │       │   ├── SoundLibrary.kt / ChatSounds.kt
 │       │   └── ChatSoundsScreen.kt
@@ -307,6 +309,11 @@ versions/26.2/src/main/resources/fabric.mod.json   # 26.2 模组元数据（依�
 versions/26.3/src/main/resources/fabric.mod.json   # 26.3 模组元数据（依赖 ~26.3）
 settings.gradle.kts / stonecutter.gradle.kts       # Stonecutter 多版本构建配置
 ```
+
+## 致谢
+
+- 界面风格与部分功能设计参考了 [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni)（LGPL-2.1）。本项目**未包含其任何源代码**，相关功能均为独立实现；共用内容仅为游戏事实（Boss / 怪物名称、聊天频道前缀、头顶全息格式），不涉及版权。
+- 第三方组件的许可证与来源见 [THIRD-PARTY.md](THIRD-PARTY.md)。
 
 ## 许可证
 

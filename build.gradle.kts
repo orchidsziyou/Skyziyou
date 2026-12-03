@@ -54,3 +54,10 @@ dependencies {
     implementation("javazoom:jlayer:1.0.1")
     include("javazoom:jlayer:1.0.1")
 }
+
+// The Java source set is tiny (mixins only), so a small javac worker heap is plenty and
+// also survives low-memory machines where the default 512m worker cannot be reserved.
+tasks.withType<JavaCompile>().configureEach {
+    options.forkOptions.memoryMaximumSize = "192m"
+    options.forkOptions.jvmArgs = listOf("-XX:+UseSerialGC", "-XX:MaxMetaspaceSize=256m")
+}

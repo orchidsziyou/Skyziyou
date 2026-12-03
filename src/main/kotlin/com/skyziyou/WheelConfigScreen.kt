@@ -109,7 +109,7 @@ class WheelConfigScreen : BaseConfigScreen("cat.wheel") {
     }
 
     override fun keyPressed(event: KeyEvent): Boolean {
-        val keyCode = event.key()
+        val keyCode = Keys.fromRawKey(event.key())
         if (listeningForKey) {
             // ESC cancels the binding instead of setting it; any other key is captured
             if (keyCode != Keys.ESCAPE) {
@@ -123,7 +123,7 @@ class WheelConfigScreen : BaseConfigScreen("cat.wheel") {
     }
 
     override fun mouseClicked(event: MouseButtonEvent, doubleClick: Boolean): Boolean {
-        val button = event.button()
+        val button = Keys.fromRawMouse(event.button())
         if (listeningForKey) {
             // mouse buttons 0-7 are valid keybinds too, so clicks are captured as well
             SkyziyouConfig.keybind = button

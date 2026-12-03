@@ -4,11 +4,14 @@ import com.skyziyou.features.ActionQueue
 import com.skyziyou.features.alert.ScreenAlerts
 import com.skyziyou.features.chat.ChatClassifier
 import com.skyziyou.features.chat.ChatRulesFeature
+import com.skyziyou.features.chat.ChatRulesToggle
 import com.skyziyou.features.command.CommandAliases
 import com.skyziyou.features.highlight.EntityHighlights
 import com.skyziyou.features.mineshaft.CorpseHighlights
 import com.skyziyou.features.mineshaft.MineshaftCorpseReporter
 import com.skyziyou.features.party.AutoInviteFeature
+import com.skyziyou.features.slayer.SlayerDebug
+import com.skyziyou.features.slayer.SlayerHealthDisplay
 import com.skyziyou.features.sound.ChatSounds
 import net.fabricmc.api.ClientModInitializer
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback
@@ -34,6 +37,7 @@ object SkyziyouMod : ClientModInitializer {
         ChatClassifier.register()
         ActionQueue.register()
         ChatRulesFeature.register()
+        ChatRulesToggle.register()
         ChatSounds.register()
         AutoInviteFeature.register()
         CommandAliases.register()
@@ -43,6 +47,7 @@ object SkyziyouMod : ClientModInitializer {
         // registered after EntityHighlights: its tick handler must run first, otherwise a
         // level-change wipe could clear the corpse outlines applied in the same tick
         CorpseHighlights.register()
+        SlayerHealthDisplay.register()
 
         // /skyziyou and /sz both open the first config page (sidebar shell)
         ClientCommandRegistrationCallback.EVENT.register { dispatcher, _ ->
@@ -56,7 +61,13 @@ object SkyziyouMod : ClientModInitializer {
                 ClientCommands.literal("sz").executes { ctx ->
                     openConfigScreen(ctx.source.client)
                     1
-                },
+                }.then(
+                    // temporary: dumps what the slayer features see to a log file
+                    ClientCommands.literal("diag").executes {
+                        SlayerDebug.dump()
+                        1
+                    },
+                ),
             )
         }
     }

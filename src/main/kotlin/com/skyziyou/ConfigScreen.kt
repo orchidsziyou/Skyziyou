@@ -6,6 +6,7 @@ import com.skyziyou.features.command.CommandAliasesScreen
 import com.skyziyou.features.highlight.EntityHighlightsScreen
 import com.skyziyou.features.mineshaft.MineshaftCorpseScreen
 import com.skyziyou.features.party.AutoInviteConfigScreen
+import com.skyziyou.features.slayer.SlayerHealthScreen
 import com.skyziyou.features.sound.ChatSoundsScreen
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.screens.Screen
@@ -30,6 +31,7 @@ enum class ConfigCategory(
     ALIASES("aliases.title", "cat.aliases.desc", { CommandAliasesScreen() }),
     ALERTS("cat.alerts", "cat.alerts.desc", { ScreenAlertsScreen() }),
     CORPSES("corpses.title", "cat.corpses.desc", { MineshaftCorpseScreen() }),
+    SLAYER("slayer.title", "cat.slayer.desc", { SlayerHealthScreen() }),
     INVITE("cat.invite", "cat.invite.desc", { AutoInviteConfigScreen() }),
     HIGHLIGHTS("cat.highlights", "cat.highlights.desc", { EntityHighlightsScreen() }),
 }

@@ -58,6 +58,8 @@ A multi-feature Minecraft Fabric client mod (mainly for Hypixel SkyBlock): hold 
   - Placeholders: `[player]` = the sender's name, `[me]` = your own name; regex rules additionally support `$1`–`$9` capture-group substitution
   - Channel prefixes are recognized by the server-sent section colour codes, so players cannot fake party/guild lines by typing them
   - Every rule has a 3s cooldown, all actions go through a global queue throttled to one message per second (cleared on disconnect), and rules can be restricted to Hypixel only
+  - **Match own messages** (off by default): your own party/guild/all echo is normally skipped so a rule's action cannot re-trigger itself; enabling it lets rules react to your own lines (handy for solo testing, but may loop). With `Log` on, every skipped own line is reported in chat
+  - **Quick on/off hotkey**: an optional key at the bottom of the page (click, then press any key or mouse button; Esc cancels) flips the whole feature's master switch in game. The per-rule on/off flags are untouched, and turning it off also drops delayed actions that have not fired yet. Each toggle prints a local chat line and shows a banner near the top of the screen (subject to the Screen Alerts master switch); a clash with the wheel trigger or a shortcut shows `§c⚠` on the button
   - Brand-new installs start with two sample guild rules: `@[me] !i` -> `/p [player]` and `@[me] boop` -> `/boop [player]` (regex mode; freely editable/removable, seeded once only)
 - **Chat Sounds**: matches chat content exactly like Custom Chat Rules, but instead of running an action it **plays a sound locally** (no packets, no messages) — configured in the "Chat Sounds" sub-page
   - 23 curated built-in vanilla sounds (XP orb "ding", note blocks, cat meow, wolf bark, level-up, bell, ender dragon...): no resource pack needed
@@ -284,7 +286,7 @@ src/main/
 │       ├── ActionQueue.kt      # Global command/chat throttle queue (1 per second, cleared on disconnect)
 │       ├── chat/               # Unified chat channel classifier + custom chat rules
 │       │   ├── ChatChannel.kt / ChatClassifier.kt
-│       │   └── ChatRulesFeature.kt / ChatRulesScreen.kt
+│       │   └── ChatRulesFeature.kt / ChatRulesScreen.kt / ChatRulesToggle.kt
 │       ├── sound/              # Chat-triggered playback of built-in vanilla sounds (curated list)
 │       │   ├── SoundLibrary.kt / ChatSounds.kt
 │       │   └── ChatSoundsScreen.kt
@@ -307,6 +309,11 @@ versions/26.2/src/main/resources/fabric.mod.json   # 26.2 mod metadata (depends 
 versions/26.3/src/main/resources/fabric.mod.json   # 26.3 mod metadata (depends on ~26.3)
 settings.gradle.kts / stonecutter.gradle.kts       # Stonecutter multi-version build configuration
 ```
+
+## Credits
+
+- The UI style and some feature designs were inspired by [SkyHanni](https://github.com/SkyHanniStudios/SkyHanni) (LGPL-2.1). **No SkyHanni source code is included** — those features are independent reimplementations, and the only shared material is game data (boss/mob names, chat prefixes, overhead hologram layout), which is not copyrightable.
+- Licences and sources of third-party components: see [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## License
 

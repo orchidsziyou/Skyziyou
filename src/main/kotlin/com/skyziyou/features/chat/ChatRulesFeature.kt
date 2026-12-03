@@ -109,8 +109,18 @@ object ChatRulesFeature {
         if (SkyziyouConfig.chatRulesHypixelOnly && !ChatClassifier.isOnHypixel()) return
 
         val self = ChatClassifier.selfName()
-        // never react to our own party/guild/all echoes or to outgoing whispers
-        if (chat.playerName?.equals(self, ignoreCase = true) == true) return
+        // never react to our own party/guild/all echoes or to outgoing whispers, unless the
+        // "match own messages" option is on (needed to test rules single-handedly)
+        if (chat.playerName?.equals(self, ignoreCase = true) == true) {
+            if (!SkyziyouConfig.chatRulesIncludeSelf) {
+                if (SkyziyouConfig.chatRulesLog) {
+                    mc.player?.sendSystemMessage(
+                        Component.literal(I18n.t("chatrules.skip_self_log", chat.message.take(60))),
+                    )
+                }
+                return
+            }
+        }
 
         val rules = SkyziyouConfig.chatRules
         rules.forEachIndexed { index, rule ->

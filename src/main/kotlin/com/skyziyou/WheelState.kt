@@ -80,15 +80,17 @@ object WheelState {
      */
     fun onMouseButton(button: Int, action: Int): Boolean {
         // always record the pressed state so isTriggerDown() can poll mouse-bound triggers
-        mouseDown[button] = action == Keys.PRESS
+        // 26.3 delivers SDL button codes; everything below works in the stored numbering
+        val code = Keys.fromRawMouse(button)
+        mouseDown[code] = action == Keys.PRESS
         if (!isOpen) return false
         // releasing the trigger itself must reach vanilla, otherwise the key would stick
-        if (button == boundTriggerMouseButton() && action == Keys.RELEASE) return false
+        if (code == boundTriggerMouseButton() && action == Keys.RELEASE) return false
         //~ if < 26.2 'mc.gui.screen()' -> 'mc.screen'
         if (mc.gui.screen() != null) return false
         // swallow releases of buttons whose press was swallowed while the wheel was open
         if (action != Keys.PRESS) return true
-        when (button) {
+        when (code) {
             LEFT_MOUSE -> if (selectedSector != null) close(execute = true) // run the selected entry
             RIGHT_MOUSE -> close(execute = false)                           // cancel
         }
