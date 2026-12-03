@@ -1,18 +1,16 @@
-// Shared build script for every Stonecutter version node (":26.1", ":26.2").
+// Shared build script for every Stonecutter version node (":26.2", ":26.3").
 // Node project directories live under versions/<node> and only hold version-specific
 // files (fabric.mod.json); all shared sources stay in the root src/ folder.
 val node = project.path.removePrefix(":")
 
-// Exact Maven versions per node. 26.1 publishes patch versions (26.1.2), while the
-// 26.2 line is referenced without a patch suffix.
+// Exact Maven versions per node. 26.2 and 26.3 are referenced without a patch suffix.
 val minecraftVersion = when (node) {
-    "26.1" -> "26.1.2"
     "26.2" -> "26.2"
     "26.3" -> "26.3"
     else -> error("Unknown Stonecutter version node: '${project.path}'")
 }
 
-// Fabric API publishes per-Minecraft builds; the 26.1/26.2 line still shares 0.155.2,
+// Fabric API publishes per-Minecraft builds; 26.2 uses the 0.155.2 line,
 // while 26.3 only exists from 0.161.0 onwards.
 val fabricApiVersion = when (node) {
     "26.3" -> "0.166.2+26.3"
@@ -26,7 +24,7 @@ plugins {
 }
 
 group = "com.skyziyou"
-version = "1.5.0"
+version = "1.6.0"
 
 base {
     archivesName.set("Skyziyou-Fabric+mc$node")

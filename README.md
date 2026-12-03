@@ -4,7 +4,7 @@
 
 > 本模组为 AI 辅助生成，如有介意请勿使用。
 
-本模组为 Minecraft Fabric 端多功能辅助模组（主要用于 Hypixel SkyBlock）：按住一个自定义按键即可在屏幕中央打开一个 8 方位的指令轮盘，鼠标向某个方向滑动选中扇区，然后左键点击（或松开按键）即可快速执行预设指令或发送聊天消息；此外还包含自定义快捷键、自定义命令别名、按聊天频道自动触发动作的自定义聊天规则、进入冰川矿井时自动向队伍频道播报尸体数量与类别、私信自动邀请等独立功能。支持 **Minecraft 26.1、26.2 与 26.3**，三个版本由同一份源码构建、分别发布对应 jar。
+本模组为 Minecraft Fabric 端多功能辅助模组（主要用于 Hypixel SkyBlock）：按住一个自定义按键即可在屏幕中央打开一个 8 方位的指令轮盘，鼠标向某个方向滑动选中扇区，然后左键点击（或松开按键）即可快速执行预设指令或发送聊天消息；此外还包含自定义快捷键、自定义命令别名、按聊天频道自动触发动作的自定义聊天规则、进入冰川矿井时自动向队伍频道播报尸体数量与类别、私信自动邀请等独立功能。支持 **Minecraft 26.2 与 26.3**，两个版本由同一份源码构建、分别发布对应 jar。
 
 ## 界面预览
 
@@ -79,7 +79,7 @@
 
 | 项目 | 版本 |
 |---|---|
-| Minecraft | **26.1.x、26.2 或 26.3**（请下载与游戏版本对应的 jar） |
+| Minecraft | **26.2 或 26.3**（请下载与游戏版本对应的 jar） |
 | Fabric Loader | >= 0.19.0 |
 | Fabric API | 与游戏版本对应的最新版 |
 | Fabric Language Kotlin | >= 1.13.0 |
@@ -91,7 +91,7 @@
 
 1. 安装 [Fabric Loader](https://fabricmc.net/use/installer/)
 2. 下载 [Fabric API](https://modrinth.com/mod/fabric-api) 与 [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin)，放入 `mods` 文件夹
-3. 从 [Releases](../../releases) 页面下载**与你的 Minecraft 版本对应**的模组 jar（文件名含 `mc26.1`、`mc26.2` 或 `mc26.3`），放入 `mods` 文件夹
+3. 从 [Releases](../../releases) 页面下载**与你的 Minecraft 版本对应**的模组 jar（文件名含 `mc26.2` 或 `mc26.3`），放入 `mods` 文件夹
 4. 启动游戏
 
 ## 使用方法
@@ -238,7 +238,7 @@
 
 ## 从源码构建
 
-本仓库使用 [Stonecutter](https://github.com/kikugie-studio/stonecutter) 管理多版本，同一份源码可分别构建 26.1、26.2 与 26.3 的 jar。
+本仓库使用 [Stonecutter](https://github.com/kikugie-studio/stonecutter) 管理多版本，同一份源码可分别构建 26.2 与 26.3 的 jar。
 
 **JDK 要求**：运行 Gradle 需要任意 JDK 17 或更高版本（使用 `JAVA_HOME` / PATH 中的即可）；编译与游戏运行所需的 **JDK 25** 由 Gradle 工具链自动探测，本机没有时会通过 foojay 自动下载，无需在配置文件中写死 JDK 路径。
 
@@ -247,16 +247,15 @@ git clone https://github.com/orchidsziyou/Skyziyou.git
 cd Skyziyou
 
 # Windows (PowerShell) —— 注意任务名冒号两侧不能有空格
-.\gradlew.bat :26.1:build :26.2:build :26.3:build   # 三个版本一起构建
+.\gradlew.bat :26.2:build :26.3:build                # 两个版本一起构建
 .\gradlew.bat :26.3:build                           # 只构建 26.3
 
 # Linux / macOS
-./gradlew :26.1:build :26.2:build :26.3:build
+./gradlew :26.2:build :26.3:build
 ```
 
 构建产物（使用不带 `-sources` 后缀的 jar）：
 
-- 26.1：`versions/26.1/build/libs/Skyziyou-Fabric+mc26.1-<版本号>.jar`
 - 26.2：`versions/26.2/build/libs/Skyziyou-Fabric+mc26.2-<版本号>.jar`
 - 26.3：`versions/26.3/build/libs/Skyziyou-Fabric+mc26.3-<版本号>.jar`
 
@@ -304,7 +303,6 @@ src/main/
 └── resources/
     └── skyziyou.mixins.json    # Mixin 配置（fabric.mod.json 按版本放在 versions/ 下）
 
-versions/26.1/src/main/resources/fabric.mod.json   # 26.1 模组元数据（依赖 ~26.1）
 versions/26.2/src/main/resources/fabric.mod.json   # 26.2 模组元数据（依赖 ~26.2）
 versions/26.3/src/main/resources/fabric.mod.json   # 26.3 模组元数据（依赖 ~26.3）
 settings.gradle.kts / stonecutter.gradle.kts       # Stonecutter 多版本构建配置

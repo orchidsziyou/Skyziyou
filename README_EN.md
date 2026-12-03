@@ -4,7 +4,7 @@ English | [简体中文](./README.md)
 
 > This mod was generated with AI assistance; please do not use it if that bothers you.
 
-A multi-feature Minecraft Fabric client mod (mainly for Hypixel SkyBlock): hold a customizable key to open an 8-direction radial wheel in the center of the screen, flick the mouse toward a direction to select a sector, then left click (or release the key) to quickly run a preset command or send a chat message. It also ships custom key shortcuts, user-defined command aliases, chat rules that trigger actions per chat channel, an automatic party-chat report of mineshaft corpse counts when entering a Glacial Tunnels mineshaft, and automatic party invites via private messages. Both **Minecraft 26.1, 26.2 and 26.3** are supported — a single source tree builds a separate jar for each version.
+A multi-feature Minecraft Fabric client mod (mainly for Hypixel SkyBlock): hold a customizable key to open an 8-direction radial wheel in the center of the screen, flick the mouse toward a direction to select a sector, then left click (or release the key) to quickly run a preset command or send a chat message. It also ships custom key shortcuts, user-defined command aliases, chat rules that trigger actions per chat channel, an automatic party-chat report of mineshaft corpse counts when entering a Glacial Tunnels mineshaft, and automatic party invites via private messages. Both **Minecraft 26.2 and 26.3** are supported — a single source tree builds a separate jar for each version.
 
 ## Screenshots
 
@@ -79,7 +79,7 @@ A multi-feature Minecraft Fabric client mod (mainly for Hypixel SkyBlock): hold 
 
 | Component | Version |
 |---|---|
-| Minecraft | **26.1.x, 26.2 or 26.3** (download the jar matching your game version) |
+| Minecraft | **26.2 or 26.3** (download the jar matching your game version) |
 | Fabric Loader | >= 0.19.0 |
 | Fabric API | latest build matching your game version |
 | Fabric Language Kotlin | >= 1.13.0 |
@@ -91,7 +91,7 @@ Client-side only; servers do not need to install anything.
 
 1. Install [Fabric Loader](https://fabricmc.net/use/installer/)
 2. Download [Fabric API](https://modrinth.com/mod/fabric-api) and [Fabric Language Kotlin](https://modrinth.com/mod/fabric-language-kotlin) into your `mods` folder
-3. Download the mod jar matching **your Minecraft version** from the [Releases](../../releases) page (the filename contains `mc26.1`, `mc26.2` or `mc26.3`) into your `mods` folder
+3. Download the mod jar matching **your Minecraft version** from the [Releases](../../releases) page (the filename contains `mc26.2` or `mc26.3`) into your `mods` folder
 4. Start the game
 
 ## Usage
@@ -238,7 +238,7 @@ Fires only when a private message body is **exactly** `!invite` (case-insensitiv
 
 ## Building from Source
 
-This repository uses [Stonecutter](https://github.com/kikugie-studio/stonecutter) to manage multiple versions: one source tree produces separate jars for 26.1, 26.2 and 26.3.
+This repository uses [Stonecutter](https://github.com/kikugie-studio/stonecutter) to manage multiple versions: one source tree produces separate jars for 26.2 and 26.3.
 
 **JDK requirements**: any JDK 17 or newer is enough to run Gradle (the one from `JAVA_HOME` / PATH is used); the **JDK 25** needed for compilation and running the game is located automatically via the Gradle toolchain, and is provisioned through foojay if no local installation is found. No hard-coded JDK path needs to be configured.
 
@@ -247,16 +247,15 @@ git clone https://github.com/orchidsziyou/Skyziyou.git
 cd Skyziyou
 
 # Windows (PowerShell) — note there must be no spaces around the colons in task names
-.\gradlew.bat :26.1:build :26.2:build :26.3:build   # build all three versions
-.\gradlew.bat :26.3:build                           # build only 26.3
+.\gradlew.bat :26.2:build :26.3:build              # build both supported versions
+.\gradlew.bat :26.3:build                         # build only 26.3
 
 # Linux / macOS
-./gradlew :26.1:build :26.2:build :26.3:build
+./gradlew :26.2:build :26.3:build
 ```
 
 Build output (use the jar without the `-sources` suffix):
 
-- 26.1: `versions/26.1/build/libs/Skyziyou-Fabric+mc26.1-<version>.jar`
 - 26.2: `versions/26.2/build/libs/Skyziyou-Fabric+mc26.2-<version>.jar`
 - 26.3: `versions/26.3/build/libs/Skyziyou-Fabric+mc26.3-<version>.jar`
 
@@ -304,7 +303,6 @@ src/main/
 └── resources/
     └── skyziyou.mixins.json    # Mixin config (version-specific fabric.mod.json lives under versions/)
 
-versions/26.1/src/main/resources/fabric.mod.json   # 26.1 mod metadata (depends on ~26.1)
 versions/26.2/src/main/resources/fabric.mod.json   # 26.2 mod metadata (depends on ~26.2)
 versions/26.3/src/main/resources/fabric.mod.json   # 26.3 mod metadata (depends on ~26.3)
 settings.gradle.kts / stonecutter.gradle.kts       # Stonecutter multi-version build configuration
