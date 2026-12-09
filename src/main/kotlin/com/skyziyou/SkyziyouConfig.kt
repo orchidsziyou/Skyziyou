@@ -291,6 +291,21 @@ object SkyziyouConfig {
     /** Size of that text in percent (50-300); 100 makes one text line 0.9 blocks tall. */
     var slayerHealthSize: Int = 100
 
+    /** Colour of the health text (a ChatFormatting name, see SlayerColors). */
+    var slayerHealthColor: String = "RED"
+
+    /** Colour of the target pointer line and marker (a ChatFormatting name). */
+    var slayerPointerColor: String = "RED"
+
+    /** Draw a pointer at the boss whose health is displayed; see SlayerTargetPointer. */
+    var slayerPointerEnabled: Boolean = true
+
+    /** Draw the crosshair-to-boss line while the boss is on screen. */
+    var slayerPointerLine: Boolean = true
+
+    /** Mark the screen edge when the boss is off screen or behind. */
+    var slayerPointerArrow: Boolean = true
+
     private val file: Path
         get() = FabricLoader.getInstance().configDir.resolve("skyziyou.json")
 
@@ -576,6 +591,11 @@ object SkyziyouConfig {
             // slayer boss health display
             prim("slayerHealthEnabled")?.let { slayerHealthEnabled = it.asBoolean }
             prim("slayerHealthSize")?.let { slayerHealthSize = it.asInt.coerceIn(50, 300) }
+            prim("slayerHealthColor")?.asString?.takeIf { it.isNotBlank() }?.let { slayerHealthColor = it }
+            prim("slayerPointerColor")?.asString?.takeIf { it.isNotBlank() }?.let { slayerPointerColor = it }
+            prim("slayerPointerEnabled")?.let { slayerPointerEnabled = it.asBoolean }
+            prim("slayerPointerLine")?.let { slayerPointerLine = it.asBoolean }
+            prim("slayerPointerArrow")?.let { slayerPointerArrow = it.asBoolean }
             // custom command aliases; malformed entries are skipped entirely
             prim("aliasesEnabled")?.let { aliasesEnabled = it.asBoolean }
             prim("aliasesLog")?.let { aliasesLog = it.asBoolean }
@@ -744,6 +764,11 @@ object SkyziyouConfig {
             obj.addProperty("corpseHighlightRange", corpseHighlightRange)
             obj.addProperty("slayerHealthEnabled", slayerHealthEnabled)
             obj.addProperty("slayerHealthSize", slayerHealthSize)
+            obj.addProperty("slayerHealthColor", slayerHealthColor)
+            obj.addProperty("slayerPointerColor", slayerPointerColor)
+            obj.addProperty("slayerPointerEnabled", slayerPointerEnabled)
+            obj.addProperty("slayerPointerLine", slayerPointerLine)
+            obj.addProperty("slayerPointerArrow", slayerPointerArrow)
             obj.addProperty("aliasesEnabled", aliasesEnabled)
             obj.addProperty("aliasesLog", aliasesLog)
             val aliasArray = com.google.gson.JsonArray()

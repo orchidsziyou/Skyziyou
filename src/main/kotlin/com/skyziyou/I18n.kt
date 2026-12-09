@@ -225,6 +225,10 @@ object I18n {
         "slayer.size" to "§7Text size: §f{0}% §7({1} blocks tall)",
         "slayer.hint" to "§7Reads the health line from the hologram above your own slayer boss",
         "slayer.hint2" to "§7and draws it large under its feet · visible through walls",
+        "slayer.pointer" to "Target Pointer",
+        "slayer.pointer_line" to "Line to Boss",
+        "slayer.pointer_arrow" to "Off-screen Marker",
+        "slayer.pointer_hint" to "§7Points at the boss whose health is drawn · edge marker when it is behind you",
 
         // auto party invite page
         "invite.invite_log" to "Invite Log",
@@ -437,6 +441,10 @@ object I18n {
         "slayer.size" to "§7文字大小：§f{0}% §7（高 {1} 格）",
         "slayer.hint" to "§7读取自己 Slayer boss 头顶全息上的血量那一行，",
         "slayer.hint2" to "§7在它脚下用大字显示 · 隔墙可见",
+        "slayer.pointer" to "目标指示器",
+        "slayer.pointer_line" to "连线指向 Boss",
+        "slayer.pointer_arrow" to "屏幕外标记",
+        "slayer.pointer_hint" to "§7指向当前显示血量的 boss · 在身后时贴在屏幕边缘",
 
         // auto party invite page
         "invite.invite_log" to "邀请日志",

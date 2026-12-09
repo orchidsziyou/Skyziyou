@@ -9,8 +9,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.network.chat.Component
 
 /**
- * Settings page for [SlayerHealthDisplay]: the master switch and a text-size stepper.
- * 100 % makes one text line 0.9 blocks tall.
+ * Settings page for [SlayerHealthDisplay] and [SlayerTargetPointer]: the health text
+ * (toggle, size, colour), the target pointer (toggle, line, edge marker) and its colour.
+ * 100 % makes one health text line 0.9 blocks tall.
  */
 class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
 
@@ -27,8 +28,13 @@ class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
             toggleButton(
                 I18n.t("common.enabled"),
                 SkyziyouConfig.slayerHealthEnabled,
-                x, startY, colW,
+                x, startY, colW - 64,
             ) { SkyziyouConfig.slayerHealthEnabled = it },
+        )
+        addRenderableWidget(
+            colorButton(x + colW - 60, startY, SkyziyouConfig.slayerHealthColor) {
+                SkyziyouConfig.slayerHealthColor = it
+            },
         )
 
         addRenderableWidget(
@@ -41,6 +47,34 @@ class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
                 adjustSize(SlayerHealthDisplay.SIZE_STEP)
             },
         ).also { it.active = SkyziyouConfig.slayerHealthSize < SlayerHealthDisplay.MAX_SIZE }
+
+        val pointerY = startY + rowH * 2
+        addRenderableWidget(
+            toggleButton(
+                I18n.t("slayer.pointer"),
+                SkyziyouConfig.slayerPointerEnabled,
+                x, pointerY, colW - 64,
+            ) { SkyziyouConfig.slayerPointerEnabled = it },
+        )
+        addRenderableWidget(
+            colorButton(x + colW - 60, pointerY, SkyziyouConfig.slayerPointerColor) {
+                SkyziyouConfig.slayerPointerColor = it
+            },
+        )
+        addRenderableWidget(
+            toggleButton(
+                I18n.t("slayer.pointer_line"),
+                SkyziyouConfig.slayerPointerLine,
+                x, pointerY + rowH, colW,
+            ) { SkyziyouConfig.slayerPointerLine = it },
+        )
+        addRenderableWidget(
+            toggleButton(
+                I18n.t("slayer.pointer_arrow"),
+                SkyziyouConfig.slayerPointerArrow,
+                x, pointerY + rowH * 2, colW,
+            ) { SkyziyouConfig.slayerPointerArrow = it },
+        )
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -51,12 +85,21 @@ class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
         val label = I18n.t("slayer.size", SkyziyouConfig.slayerHealthSize, blocks)
         graphics.text(font, label, pageCX - font.width(label) / 2, sizeY + 6, SkyTheme.TEXT, false)
 
-        // what the feature reads and where it draws
-        var y = sizeY + 34
-        for (key in listOf("slayer.hint", "slayer.hint2")) {
+        // explanation lines under the last row
+        var y = startY + rowH * 5 + 4
+        for (key in listOf("slayer.hint", "slayer.hint2", "slayer.pointer_hint")) {
             val line = I18n.t(key)
             graphics.text(font, line, pageCX - font.width(line) / 2, y, SkyTheme.TEXT_DIM, false)
             y += 12
+        }
+    }
+
+    /** Colour cycle button: shows the current colour name in that colour. */
+    private fun colorButton(x: Int, y: Int, current: String, onChange: (String) -> Unit): SkyButton {
+        val format = SlayerColors.format(current)
+        return SkyButton(x, y, 60, 20, Component.literal(format.name).withStyle(format)) {
+            onChange(SlayerColors.next(current))
+            rebuildWidgets()
         }
     }
 

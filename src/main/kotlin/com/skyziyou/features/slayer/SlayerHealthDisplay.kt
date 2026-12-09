@@ -7,6 +7,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents
 import net.minecraft.ChatFormatting
 import net.minecraft.client.Minecraft
 import net.minecraft.network.chat.Component
+import net.minecraft.world.entity.Entity
 import net.minecraft.world.entity.LivingEntity
 import net.minecraft.world.entity.decoration.ArmorStand
 import net.minecraft.world.entity.player.Player
@@ -77,8 +78,11 @@ object SlayerHealthDisplay {
         return BASE_HEIGHT * size
     }
 
-    /** One-line snapshot for the temporary `/sz diag` dump. */
-    internal fun debugState(): String = "target=$targetId text='${display?.string.orEmpty()}'"
+    /** The boss whose health is currently drawn, or null. Used by [SlayerTargetPointer]. */
+    internal fun targetEntity(): Entity? {
+        val level = mc.level ?: return null
+        return targetId?.let { level.getEntity(it) }
+    }
 
     /** Re-reads the boss and its hologram; runs once per client tick. */
     private fun update() {
@@ -134,12 +138,13 @@ object SlayerHealthDisplay {
     private fun owner(lines: List<String>): String? =
         lines.firstNotNullOfOrNull { OWNER.find(it)?.groupValues?.get(1) }
 
-    /** "28.4M/28.4M ❤", red on any background. */
+    /** "28.4M/28.4M ❤" in the configured colour. */
     private fun health(current: String, max: String): Component {
-        val text = Component.literal(current).withStyle(ChatFormatting.RED)
+        val color = SlayerColors.format(SkyziyouConfig.slayerHealthColor)
+        val text = Component.literal(current).withStyle(color)
         text.append(Component.literal("/").withStyle(ChatFormatting.DARK_GRAY))
-        text.append(Component.literal(max).withStyle(ChatFormatting.RED))
-        text.append(Component.literal(" ❤").withStyle(ChatFormatting.RED))
+        text.append(Component.literal(max).withStyle(color))
+        text.append(Component.literal(" ❤").withStyle(color))
         return text
     }
 
