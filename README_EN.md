@@ -2,6 +2,8 @@
 
 English | [简体中文](./README.md)
 
+> **New here? Read the [Quick start guide](QUICKSTART_EN.md)** — worked examples for the wheel, shortcuts, chat rules, sounds, alerts and aliases.
+
 > This mod was generated with AI assistance; please do not use it if that bothers you.
 
 A multi-feature Minecraft Fabric client mod (mainly for Hypixel SkyBlock): hold a customizable key to open an 8-direction radial wheel in the center of the screen, flick the mouse toward a direction to select a sector, then left click (or release the key) to quickly run a preset command or send a chat message. It also ships custom key shortcuts, user-defined command aliases, chat rules that trigger actions per chat channel, an automatic party-chat report of mineshaft corpse counts when entering a Glacial Tunnels mineshaft, and automatic party invites via private messages. Both **Minecraft 26.2 and 26.3** are supported — a single source tree builds a separate jar for each version.
