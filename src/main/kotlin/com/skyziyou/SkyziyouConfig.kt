@@ -31,7 +31,10 @@ class ChatRuleEntry(
     var ignoreCase: Boolean = true,
     /** Delay between match and sending the action, 0..10 seconds; 0 sends immediately. */
     var delaySeconds: Int = 0,
-)
+) {
+    /** Runtime only, never saved: when this rule last fired, for its own cooldown. */
+    internal var lastFiredAt: Long = 0L
+}
 
 /**
  * One chat sound rule: when [pattern] is found in a received chat line of the
@@ -50,7 +53,10 @@ class SoundRuleEntry(
     var ignoreCase: Boolean = true,
     /** How many times the sound plays on a match, 1..5 (spaced ~0.25s apart). */
     var repeat: Int = 1,
-)
+) {
+    /** Runtime only, never saved: when this rule last fired, for its own cooldown. */
+    internal var lastFiredAt: Long = 0L
+}
 
 /**
  * One user-imported custom sound. The audio itself lives at
@@ -243,6 +249,12 @@ object SkyziyouConfig {
     /** Banner text colour (ARGB); § codes inside the banner text still override it. */
     var screenAlertTextColor: Int = 0xFFFFB400.toInt()
 
+    /**
+     * Draw the dark bar behind the banner text; off (the default) leaves the text floating bare.
+     * Configs written before this option existed also read as off.
+     */
+    var screenAlertBackground: Boolean = false
+
     /** Entity Highlights master switch. */
     var entityHighlightsEnabled: Boolean = true
 
@@ -291,6 +303,12 @@ object SkyziyouConfig {
     /** Size of that text in percent (50-300); 100 makes one text line 0.9 blocks tall. */
     var slayerHealthSize: Int = 100
 
+    /** Default distance below the boss in blocks, restored by the appearance page's Reset button. */
+    const val DEFAULT_SLAYER_OFFSET = 0.2f
+
+    /** How far below the boss's feet the text is drawn, in blocks (-1..3, 0.1 steps; 0.2 = just under it). */
+    var slayerHealthOffset: Float = DEFAULT_SLAYER_OFFSET
+
     /** Colour of the health text (a ChatFormatting name, see SlayerColors). */
     var slayerHealthColor: String = "RED"
 
@@ -305,6 +323,12 @@ object SkyziyouConfig {
 
     /** Mark the screen edge when the boss is off screen or behind. */
     var slayerPointerArrow: Boolean = true
+
+    /**
+     * Blaze Slayer: also draw the Hellion Shield attunement under the health and paint the
+     * whole readout in that attunement's colour. Other slayers keep [slayerHealthColor].
+     */
+    var blazeAttunement: Boolean = true
 
     private val file: Path
         get() = FabricLoader.getInstance().configDir.resolve("skyziyou.json")
@@ -455,7 +479,7 @@ object SkyziyouConfig {
                 // at most the known slot count, so an oversized array cannot break the list
                 obj.getAsJsonArray("slots")?.let { array ->
                     for (i in 0 until minOf(array.size(), WHEEL_SLOTS)) {
-                        migrated.wheelSlots[i] = array[i].asString
+                        migrated.wheelSlots[i] = array[i].takeIf { it.isJsonPrimitive }?.asString ?: ""
                     }
                 }
                 obj.getAsJsonArray("shortcuts")?.let { array ->
@@ -564,6 +588,7 @@ object SkyziyouConfig {
             prim("screenAlertXPercent")?.let { screenAlertXPercent = it.asInt.coerceIn(0, 100) }
             prim("screenAlertYPercent")?.let { screenAlertYPercent = it.asInt.coerceIn(0, 100) }
             prim("screenAlertTextColor")?.let { screenAlertTextColor = it.asInt }
+            prim("screenAlertBackground")?.let { screenAlertBackground = it.asBoolean }
             // entity highlights; malformed entries are skipped entirely
             prim("entityHighlightsEnabled")?.let { entityHighlightsEnabled = it.asBoolean }
             obj.getAsJsonArray("entityHighlights")?.let { array ->
@@ -591,11 +616,13 @@ object SkyziyouConfig {
             // slayer boss health display
             prim("slayerHealthEnabled")?.let { slayerHealthEnabled = it.asBoolean }
             prim("slayerHealthSize")?.let { slayerHealthSize = it.asInt.coerceIn(50, 300) }
+            prim("slayerHealthOffset")?.let { slayerHealthOffset = it.asFloat.coerceIn(-1f, 3f) }
             prim("slayerHealthColor")?.asString?.takeIf { it.isNotBlank() }?.let { slayerHealthColor = it }
             prim("slayerPointerColor")?.asString?.takeIf { it.isNotBlank() }?.let { slayerPointerColor = it }
             prim("slayerPointerEnabled")?.let { slayerPointerEnabled = it.asBoolean }
             prim("slayerPointerLine")?.let { slayerPointerLine = it.asBoolean }
             prim("slayerPointerArrow")?.let { slayerPointerArrow = it.asBoolean }
+            prim("blazeAttunement")?.let { blazeAttunement = it.asBoolean }
             // custom command aliases; malformed entries are skipped entirely
             prim("aliasesEnabled")?.let { aliasesEnabled = it.asBoolean }
             prim("aliasesLog")?.let { aliasesLog = it.asBoolean }
@@ -747,6 +774,7 @@ object SkyziyouConfig {
             obj.addProperty("screenAlertXPercent", screenAlertXPercent)
             obj.addProperty("screenAlertYPercent", screenAlertYPercent)
             obj.addProperty("screenAlertTextColor", screenAlertTextColor)
+            obj.addProperty("screenAlertBackground", screenAlertBackground)
             obj.addProperty("entityHighlightsEnabled", entityHighlightsEnabled)
             val highlightArray = com.google.gson.JsonArray()
             entityHighlights.forEach { highlight ->
@@ -764,11 +792,13 @@ object SkyziyouConfig {
             obj.addProperty("corpseHighlightRange", corpseHighlightRange)
             obj.addProperty("slayerHealthEnabled", slayerHealthEnabled)
             obj.addProperty("slayerHealthSize", slayerHealthSize)
+            obj.addProperty("slayerHealthOffset", slayerHealthOffset)
             obj.addProperty("slayerHealthColor", slayerHealthColor)
             obj.addProperty("slayerPointerColor", slayerPointerColor)
             obj.addProperty("slayerPointerEnabled", slayerPointerEnabled)
             obj.addProperty("slayerPointerLine", slayerPointerLine)
             obj.addProperty("slayerPointerArrow", slayerPointerArrow)
+            obj.addProperty("blazeAttunement", blazeAttunement)
             obj.addProperty("aliasesEnabled", aliasesEnabled)
             obj.addProperty("aliasesLog", aliasesLog)
             val aliasArray = com.google.gson.JsonArray()

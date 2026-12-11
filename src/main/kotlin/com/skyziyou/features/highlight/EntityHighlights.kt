@@ -15,6 +15,8 @@ import net.minecraft.world.entity.npc.villager.AbstractVillager
 import net.minecraft.world.entity.player.Player
 import net.minecraft.world.scores.PlayerTeam
 import net.minecraft.world.scores.Scoreboard
+import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.sqrt
 
 /**
@@ -505,17 +507,15 @@ object EntityHighlights {
                 else -> ""
             }
             val near = if (entity is LivingEntity && entity !is ArmorStand) {
-                nameStands.map { stand ->
-                    val sx = kotlin.math.abs(stand.x - entity.x)
-                    val sz = kotlin.math.abs(stand.z - entity.z)
+                nameStands.minByOrNull { stand ->
+                    // closest horizontally, matching the radius check in isNameTagOf
+                    maxOf(abs(stand.x - entity.x), abs(stand.z - entity.z))
+                }?.let { stand ->
                     val sy = stand.y - entity.y
-                    val horizontal = maxOf(sx, sz)
-                    val inRange = isNameTagOf(entity, stand)
-                    "near:'${stand.text}' dy=${"%.1f".format(sy)} horiz=${"%.1f".format(horizontal)} " +
-                        if (inRange) "§aIN" else "§cOUT"
-                }.minByOrNull {
-                    // closest horizontally within a sane lookup radius
-                    Regex("horiz=([0-9.]+)").find(it)?.groupValues?.get(1)?.toDoubleOrNull() ?: 99.0
+                    val horizontal = maxOf(abs(stand.x - entity.x), abs(stand.z - entity.z))
+                    "near:'${stand.text}' dy=${"%.1f".format(Locale.ROOT, sy)} " +
+                        "horiz=${"%.1f".format(Locale.ROOT, horizontal)} " +
+                        if (isNameTagOf(entity, stand)) "§aIN" else "§cOUT"
                 }.orEmpty()
             } else ""
             val type = when (entity) {

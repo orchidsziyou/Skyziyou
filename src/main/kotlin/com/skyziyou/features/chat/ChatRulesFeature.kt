@@ -49,9 +49,6 @@ object ChatRulesFeature {
 
     private val mc: Minecraft get() = Minecraft.getInstance()
 
-    /** Rule index -> last fire time. */
-    private val lastFiredAt = HashMap<Int, Long>()
-
     /** Regex cache: pattern text + case flag -> compiled regex, or null when invalid. */
     private val regexCache = HashMap<String, Regex?>()
 
@@ -110,8 +107,11 @@ object ChatRulesFeature {
 
         val self = ChatClassifier.selfName()
         // never react to our own party/guild/all echoes or to outgoing whispers, unless the
-        // "match own messages" option is on (needed to test rules single-handedly)
-        if (chat.playerName?.equals(self, ignoreCase = true) == true) {
+        // "match own messages" option is on (needed to test rules single-handedly). An outgoing
+        // whisper's playerName is the recipient, so its direction has to be checked separately.
+        val authoredByMe = chat.pmDirection == PmDirection.OUTGOING ||
+            chat.playerName?.equals(self, ignoreCase = true) == true
+        if (authoredByMe) {
             if (!SkyziyouConfig.chatRulesIncludeSelf) {
                 if (SkyziyouConfig.chatRulesLog) {
                     mc.player?.sendSystemMessage(
@@ -147,8 +147,8 @@ object ChatRulesFeature {
             }
 
             val now = System.currentTimeMillis()
-            if (now - (lastFiredAt[index] ?: 0L) < RULE_COOLDOWN_MS) return@forEachIndexed
-            lastFiredAt[index] = now
+            if (now - rule.lastFiredAt < RULE_COOLDOWN_MS) return@forEachIndexed
+            rule.lastFiredAt = now
 
             var action = rule.action.trim().replace("[player]", chat.playerName ?: "")
             if (match != null) {

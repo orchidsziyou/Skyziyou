@@ -32,6 +32,7 @@ object I18n {
         // common
         "common.done" to "Done",
         "common.back" to "Back",
+        "common.reset" to "Reset",
         "common.on" to "ON",
         "common.off" to "OFF",
         "common.enabled" to "Enabled",
@@ -203,6 +204,7 @@ object I18n {
         "alerts.adjust_y" to "Y position: {0}%",
         "alerts.adjust_size" to "Font size: {0}x",
         "alerts.adjust_color" to "Text colour: {0}",
+        "alerts.background" to "Show Background Bar",
         "alerts.adjust_preview" to "§7Live preview (scaled to the screen)",
         "alerts.adjust_hint" to "§7Colour codes written inside the banner text override this colour.",
         "alerts.adjust_back" to "Back to Screen Alerts",
@@ -223,12 +225,17 @@ object I18n {
         // slayer page
         "slayer.title" to "Slayer Boss Health",
         "slayer.size" to "§7Text size: §f{0}% §7({1} blocks tall)",
-        "slayer.hint" to "§7Reads the health line from the hologram above your own slayer boss",
-        "slayer.hint2" to "§7and draws it large under its feet · visible through walls",
+        "slayer.adjust" to "Adjust Appearance",
+        "slayer.adjust_size" to "Text size: {0}% ({1} blocks tall)",
+        "slayer.adjust_offset" to "Position: {0} blocks below the boss",
+        "slayer.adjust_color" to "Text colour: {0}",
+        "slayer.adjust_preview" to "§7Live preview: the real size and colour under a zombie (schematic)",
         "slayer.pointer" to "Target Pointer",
         "slayer.pointer_line" to "Line to Boss",
         "slayer.pointer_arrow" to "Off-screen Marker",
         "slayer.pointer_hint" to "§7Points at the boss whose health is drawn · edge marker when it is behind you",
+        "slayer.blaze" to "Blaze Shield Attunement",
+        "slayer.blaze_hint" to "§7Blaze Slayer: adds the Hellion Shield attunement under the health, coloured like it",
 
         // auto party invite page
         "invite.invite_log" to "Invite Log",
@@ -248,6 +255,7 @@ object I18n {
         // common
         "common.done" to "完成",
         "common.back" to "返回",
+        "common.reset" to "恢复默认",
         "common.on" to "开",
         "common.off" to "关",
         "common.enabled" to "启用",
@@ -419,6 +427,7 @@ object I18n {
         "alerts.adjust_y" to "Y 位置：{0}%",
         "alerts.adjust_size" to "字号：{0}x",
         "alerts.adjust_color" to "文字颜色：{0}",
+        "alerts.background" to "显示背景条",
         "alerts.adjust_preview" to "§7实时预览（按屏幕比例缩放）",
         "alerts.adjust_hint" to "§7横幅文字里写了的颜色码会覆盖这里的颜色。",
         "alerts.adjust_back" to "返回屏幕提醒",
@@ -439,12 +448,17 @@ object I18n {
         // slayer page
         "slayer.title" to "Slayer Boss 血量",
         "slayer.size" to "§7文字大小：§f{0}% §7（高 {1} 格）",
-        "slayer.hint" to "§7读取自己 Slayer boss 头顶全息上的血量那一行，",
-        "slayer.hint2" to "§7在它脚下用大字显示 · 隔墙可见",
+        "slayer.adjust" to "调整外观",
+        "slayer.adjust_size" to "文字大小：{0}%（高 {1} 格）",
+        "slayer.adjust_offset" to "位置：脚下 {0} 格",
+        "slayer.adjust_color" to "文字颜色：{0}",
+        "slayer.adjust_preview" to "§7实时预览：僵尸脚下的真实字号与颜色（示意图）",
         "slayer.pointer" to "目标指示器",
         "slayer.pointer_line" to "连线指向 Boss",
         "slayer.pointer_arrow" to "屏幕外标记",
         "slayer.pointer_hint" to "§7指向当前显示血量的 boss · 在身后时贴在屏幕边缘",
+        "slayer.blaze" to "Blaze 护盾附魔",
+        "slayer.blaze_hint" to "§7Blaze Slayer：在血量下方加一行护盾附魔，整个显示改用该附魔的颜色",
 
         // auto party invite page
         "invite.invite_log" to "邀请日志",

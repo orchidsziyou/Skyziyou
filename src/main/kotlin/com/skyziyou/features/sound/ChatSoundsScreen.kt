@@ -2,6 +2,7 @@ package com.skyziyou.features.sound
 
 import com.skyziyou.BaseConfigScreen
 import com.skyziyou.I18n
+import com.skyziyou.Keys
 import com.skyziyou.SkyButton
 import com.skyziyou.SkyTheme
 import com.skyziyou.SkyziyouConfig
@@ -458,20 +459,22 @@ class ChatSoundsScreen : BaseConfigScreen("cat.sounds") {
     // ---------------------------------------------------------------- input
 
     override fun keyPressed(event: KeyEvent): Boolean {
+        // 26.3 delivers SDL scancodes, so map back to the GLFW numbering used below
+        val key = Keys.fromRawKey(event.key())
         if (dialog != Dialog.NONE) {
-            when (event.key()) {
+            when (key) {
                 257, 335 -> { // Enter / numpad Enter -> confirm
                     if (!importing) confirmDialog()
                     return true
                 }
-                256 -> { // Esc -> cancel
+                Keys.ESCAPE -> { // Esc -> cancel
                     if (!importing) cancelDialog()
                     return true
                 }
                 else -> return super.keyPressed(event) // let the name box handle backspace/arrows/etc.
             }
         }
-        if (pickerRule != -1 && event.key() == 256) {
+        if (pickerRule != -1 && key == Keys.ESCAPE) {
             closePicker()
             return true
         }

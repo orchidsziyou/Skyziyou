@@ -4,6 +4,7 @@ import com.skyziyou.SkyziyouConfig
 import com.skyziyou.features.chat.ChatChannel
 import com.skyziyou.features.chat.ChatClassifier
 import com.skyziyou.features.chat.ClassifiedChat
+import com.skyziyou.features.chat.PmDirection
 import com.skyziyou.features.chat.RegexSafety
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents
@@ -49,9 +50,6 @@ object ChatSounds {
     private val mePlaceholderRegex = Regex("""\[me]""", RegexOption.IGNORE_CASE)
 
     private val mc: Minecraft get() = Minecraft.getInstance()
-
-    /** Rule index -> last play time. */
-    private val lastFiredAt = HashMap<Int, Long>()
 
     /** Last time the death sound actually played; backs the two-signal dedup. */
     private var lastDeathFiredAt = 0L
@@ -108,8 +106,11 @@ object ChatSounds {
         if (!SkyziyouConfig.chatSoundsEnabled) return
 
         val self = ChatClassifier.selfName()
-        // never react to our own echoed party/guild/all lines or outgoing whispers
-        if (chat.playerName?.equals(self, ignoreCase = true) == true) return
+        // never react to our own echoed party/guild/all lines or outgoing whispers; an outgoing
+        // whisper's playerName is the recipient, so its direction has to be checked separately
+        val authoredByMe = chat.pmDirection == PmDirection.OUTGOING ||
+            chat.playerName?.equals(self, ignoreCase = true) == true
+        if (authoredByMe) return
 
         // SkyBlock never opens the vanilla death screen (the server handles death
         // before the client health hits zero; dungeon deaths become ghosts), so its
@@ -140,8 +141,8 @@ object ChatSounds {
             if (!matched) return@forEachIndexed
 
             val now = System.currentTimeMillis()
-            if (now - (lastFiredAt[index] ?: 0L) < RULE_COOLDOWN_MS) return@forEachIndexed
-            lastFiredAt[index] = now
+            if (now - rule.lastFiredAt < RULE_COOLDOWN_MS) return@forEachIndexed
+            rule.lastFiredAt = now
 
             playRepeated(rule.sound, rule.repeat)
 

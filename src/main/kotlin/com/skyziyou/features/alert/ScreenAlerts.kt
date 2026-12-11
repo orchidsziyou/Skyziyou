@@ -176,7 +176,9 @@ object ScreenAlerts {
         pose.scale(scale, scale)
         try {
             val width = font.width(text)
-            g.fill(-width / 2 - 3, -5, width / 2 + 3, 6, backgroundColor)
+            if (SkyziyouConfig.screenAlertBackground) {
+                g.fill(-width / 2 - 3, -5, width / 2 + 3, 6, backgroundColor)
+            }
             g.text(font, text, -width / 2, -4, color, true)
         } finally {
             pose.popMatrix()

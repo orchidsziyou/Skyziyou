@@ -3,18 +3,18 @@ package com.skyziyou.features.alert
 import com.skyziyou.BaseConfigScreen
 import com.skyziyou.I18n
 import com.skyziyou.SkyButton
+import com.skyziyou.SkySlider
 import com.skyziyou.SkyTheme
 import com.skyziyou.SkyziyouConfig
-import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
-import net.minecraft.client.gui.components.AbstractSliderButton
 import net.minecraft.network.chat.Component
 import kotlin.math.roundToInt
 
 /**
  * Detailed "Screen Alerts" appearance editor, opened from the Adjust button of the
  * alerts page. Four sliders tweak the banner without leaving the screen:
- * X position, Y position (percent of the GUI size), font size and text colour.
+ * X position, Y position (percent of the GUI size), font size and text colour,
+ * plus a toggle for the dark bar drawn behind the text.
  *
  * Every slider writes straight into [SkyziyouConfig] while it is dragged (the
  * vanilla slider calls applyValue on each value change), so the preview below —
@@ -24,30 +24,37 @@ import kotlin.math.roundToInt
 class ScreenAlertAdjustScreen : BaseConfigScreen("cat.alerts") {
 
     private val sliderW = 240
-    private val firstY = 30
-    private val rowGap = 24
-    private val previewTop = 140
+    private val firstY = 26
+    private val rowGap = 22
+    private val toggleY = 116
+    private val previewTop = 152
 
     override fun buildPage() {
         val x = centerX(sliderW)
 
         // X position, percent of the GUI width
         addRenderableWidget(
-            slider(x, firstY, { I18n.t("alerts.adjust_x", SkyziyouConfig.screenAlertXPercent) },
+            SkySlider(
+                x, firstY, sliderW,
+                { I18n.t("alerts.adjust_x", SkyziyouConfig.screenAlertXPercent) },
                 SkyziyouConfig.screenAlertXPercent / 100f,
             ) { SkyziyouConfig.screenAlertXPercent = (it * 100).roundToInt() },
         )
 
         // Y position, percent of the GUI height
         addRenderableWidget(
-            slider(x, firstY + rowGap, { I18n.t("alerts.adjust_y", SkyziyouConfig.screenAlertYPercent) },
+            SkySlider(
+                x, firstY + rowGap, sliderW,
+                { I18n.t("alerts.adjust_y", SkyziyouConfig.screenAlertYPercent) },
                 SkyziyouConfig.screenAlertYPercent / 100f,
             ) { SkyziyouConfig.screenAlertYPercent = (it * 100).roundToInt() },
         )
 
         // font size, snapped to the same 0.25 steps as the -/+ stepper on the alerts page
         addRenderableWidget(
-            slider(x, firstY + rowGap * 2, { I18n.t("alerts.adjust_size", scaleText()) },
+            SkySlider(
+                x, firstY + rowGap * 2, sliderW,
+                { I18n.t("alerts.adjust_size", scaleText()) },
                 ((ScreenAlerts.fontScale() - ScreenAlerts.MIN_SCALE) / ScreenAlerts.SCALE_STEP) /
                     ScreenAlerts.SCALE_STEPS,
             ) {
@@ -59,8 +66,8 @@ class ScreenAlertAdjustScreen : BaseConfigScreen("cat.alerts") {
 
         // text colour, picked from the shared palette; the label shows the hex value
         addRenderableWidget(
-            slider(
-                x, firstY + rowGap * 3,
+            SkySlider(
+                x, firstY + rowGap * 3, sliderW,
                 { I18n.t("alerts.adjust_color", hexColor(ScreenAlerts.textColor())) },
                 ScreenAlerts.colorIndex(ScreenAlerts.textColor())
                     .toFloat() / (ScreenAlerts.COLOR_CHOICES.size - 1),
@@ -71,6 +78,15 @@ class ScreenAlertAdjustScreen : BaseConfigScreen("cat.alerts") {
             },
         )
 
+        // background bar behind the text: the "black border" people either want or don't
+        addRenderableWidget(
+            toggleButton(
+                I18n.t("alerts.background"),
+                SkyziyouConfig.screenAlertBackground,
+                x, toggleY, sliderW,
+            ) { SkyziyouConfig.screenAlertBackground = it },
+        )
+
         // bottom row: restore the factory defaults | go back to the alert list
         addRenderableWidget(
             SkyButton(pageCX - 150, height - 30, 120, 20, Component.literal(I18n.t("alerts.adjust_reset"))) {
@@ -78,6 +94,7 @@ class ScreenAlertAdjustScreen : BaseConfigScreen("cat.alerts") {
                 SkyziyouConfig.screenAlertYPercent = SkyziyouConfig.DEFAULT_ALERT_Y
                 SkyziyouConfig.screenAlertFontScale = ScreenAlerts.DEFAULT_SCALE
                 SkyziyouConfig.screenAlertTextColor = ScreenAlerts.DEFAULT_TEXT_COLOR
+                SkyziyouConfig.screenAlertBackground = false
                 // rebuild so every slider handle and label pick up the restored values
                 rebuildWidgets()
             },
@@ -141,56 +158,6 @@ class ScreenAlertAdjustScreen : BaseConfigScreen("cat.alerts") {
     }
 
     private data class Box(val x: Int, val y: Int, val w: Int, val h: Int)
-
-    /**
-     * Dark-themed slider: the vanilla drag/click logic is kept, only the track, knob
-     * and label are drawn by hand. [label] and [onChange] read/write the live config,
-     * so a drag repaints the preview every frame. [swatch] paints a colour chip.
-     */
-    private fun slider(
-        x: Int,
-        y: Int,
-        label: () -> String,
-        initial: Float,
-        swatch: (() -> Int)? = null,
-        onChange: (Float) -> Unit,
-    ): AbstractSliderButton = object : AbstractSliderButton(
-        x, y, sliderW, 20, Component.empty(), initial.coerceIn(0f, 1f).toDouble(),
-    ) {
-        init {
-            updateMessage()
-        }
-
-        override fun updateMessage() {
-            setMessage(Component.literal(label()))
-        }
-
-        override fun applyValue() {
-            onChange(value.toFloat())
-        }
-
-        override fun extractWidgetRenderState(
-            graphics: GuiGraphicsExtractor,
-            mouseX: Int,
-            mouseY: Int,
-            partialTick: Float,
-        ) {
-            graphics.fill(x, y, x + width, y + height, SkyTheme.BTN_BG)
-            swatch?.let { graphics.fill(x + 5, y + 5, x + 13, y + height - 5, it()) }
-            val knobCenter = x + 4 + (value * (width - 8)).toInt()
-            graphics.fill(
-                knobCenter - 4, y + 1, knobCenter + 4, y + height - 1,
-                if (active && isHoveredOrFocused) SkyTheme.ROW_HOVER else SkyTheme.BTN_HOVER,
-            )
-            graphics.centeredText(
-                Minecraft.getInstance().font,
-                message,
-                x + width / 2,
-                y + (height - 8) / 2,
-                if (active) SkyTheme.TEXT else SkyTheme.TEXT_DIM,
-            )
-        }
-    }
 
     /** Scale shown without a trailing ".0" (e.g. 2.5x stays 2.5, 3.0 shows as 3). */
     private fun scaleText(): String {

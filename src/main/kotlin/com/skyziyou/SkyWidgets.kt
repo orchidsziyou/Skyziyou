@@ -2,6 +2,7 @@ package com.skyziyou
 
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
+import net.minecraft.client.gui.components.AbstractSliderButton
 import net.minecraft.client.gui.components.Button
 import net.minecraft.network.chat.Component
 
@@ -122,5 +123,56 @@ class SkyToggle(
         val glyph = if (value) "§a✓" else "§c✕"
         val glyphX = if (label.isEmpty()) x + width / 2 else x + width - 12
         graphics.centeredText(font, Component.literal(glyph), glyphX, y + (height - 8) / 2, -1)
+    }
+}
+
+/**
+ * Flat dark slider for the detailed appearance pages: vanilla drag/click handling is
+ * kept, only the track, knob and label are drawn by hand. [label] is re-read on every
+ * value change, so readouts and live previews follow the drag; [swatch] paints a colour
+ * chip at the left edge for colour sliders.
+ */
+class SkySlider(
+    x: Int,
+    y: Int,
+    width: Int,
+    private val label: () -> String,
+    initial: Float,
+    private val swatch: (() -> Int)? = null,
+    private val onChange: (Float) -> Unit,
+) : AbstractSliderButton(x, y, width, 20, Component.empty(), initial.coerceIn(0f, 1f).toDouble()) {
+
+    init {
+        updateMessage()
+    }
+
+    override fun updateMessage() {
+        setMessage(Component.literal(label()))
+    }
+
+    override fun applyValue() {
+        onChange(value.toFloat())
+    }
+
+    override fun extractWidgetRenderState(
+        graphics: GuiGraphicsExtractor,
+        mouseX: Int,
+        mouseY: Int,
+        partialTick: Float,
+    ) {
+        graphics.fill(x, y, x + width, y + height, SkyTheme.BTN_BG)
+        swatch?.let { graphics.fill(x + 5, y + 5, x + 13, y + height - 5, it()) }
+        val knobCenter = x + 4 + (value * (width - 8)).toInt()
+        graphics.fill(
+            knobCenter - 4, y + 1, knobCenter + 4, y + height - 1,
+            if (active && isHoveredOrFocused) SkyTheme.ROW_HOVER else SkyTheme.BTN_HOVER,
+        )
+        graphics.centeredText(
+            Minecraft.getInstance().font,
+            message,
+            x + width / 2,
+            y + (height - 8) / 2,
+            if (active) SkyTheme.TEXT else SkyTheme.TEXT_DIM,
+        )
     }
 }

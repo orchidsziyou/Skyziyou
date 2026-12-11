@@ -36,7 +36,10 @@ class ProfilesScreen : BaseConfigScreen("cat.profiles") {
             )
             addRenderableWidget(
                 SkyButton(left + 184, y, 52, 20, Component.literal(I18n.t("profiles.copy"))) {
-                    if (SkyziyouConfig.createProfile(uniqueName("$name copy")) != null) rebuildWidgets()
+                    // copy THIS row's profile, not whichever one is currently active
+                    if (SkyziyouConfig.createProfile(uniqueName("$name copy"), copyFrom = name) != null) {
+                        rebuildWidgets()
+                    }
                 },
             )
             addRenderableWidget(

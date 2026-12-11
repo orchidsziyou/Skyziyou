@@ -10,16 +10,17 @@ import net.minecraft.network.chat.Component
 
 /**
  * Settings page for [SlayerHealthDisplay] and [SlayerTargetPointer]: the health text
- * (toggle, size, colour), the target pointer (toggle, line, edge marker) and its colour.
- * 100 % makes one health text line 0.9 blocks tall.
+ * (toggle, size, distance below the boss, colour), the target pointer (toggle, line,
+ * edge marker) and its colour. 100 % makes one health text line 0.9 blocks tall.
  */
 class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
 
     private val colW = 260
-    private val rowH = 26
-    private val startY = 50
+    private val rowH = 24
+    private val startY = 46
 
     private val sizeY: Int get() = startY + rowH
+    private val adjustY: Int get() = startY + rowH * 6
 
     override fun buildPage() {
         val x = centerX(colW)
@@ -75,6 +76,21 @@ class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
                 x, pointerY + rowH * 2, colW,
             ) { SkyziyouConfig.slayerPointerArrow = it },
         )
+        addRenderableWidget(
+            toggleButton(
+                I18n.t("slayer.blaze"),
+                SkyziyouConfig.blazeAttunement,
+                x, pointerY + rowH * 3, colW,
+            ) { SkyziyouConfig.blazeAttunement = it },
+        )
+
+        // opens the detailed appearance page: size, distance below the boss and colour
+        addRenderableWidget(
+            SkyButton(x, adjustY, colW, 20, Component.literal(I18n.t("slayer.adjust"))) {
+                //~ if < 26.2 'minecraft.gui.setScreen' -> 'minecraft.setScreen'
+                minecraft.gui.setScreen(SlayerHealthAdjustScreen())
+            },
+        )
     }
 
     override fun extractRenderState(graphics: GuiGraphicsExtractor, mouseX: Int, mouseY: Int, partialTick: Float) {
@@ -86,8 +102,8 @@ class SlayerHealthScreen : BaseConfigScreen("slayer.title") {
         graphics.text(font, label, pageCX - font.width(label) / 2, sizeY + 6, SkyTheme.TEXT, false)
 
         // explanation lines under the last row
-        var y = startY + rowH * 5 + 4
-        for (key in listOf("slayer.hint", "slayer.hint2", "slayer.pointer_hint")) {
+        var y = startY + rowH * 7 + 2
+        for (key in listOf("slayer.pointer_hint", "slayer.blaze_hint")) {
             val line = I18n.t(key)
             graphics.text(font, line, pageCX - font.width(line) / 2, y, SkyTheme.TEXT_DIM, false)
             y += 12
