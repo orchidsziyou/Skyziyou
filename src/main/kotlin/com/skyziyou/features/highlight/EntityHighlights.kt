@@ -21,14 +21,19 @@ import kotlin.math.sqrt
 
 /**
  * Glows living entities whose names match user-configured entries, using only vanilla
- * mechanics (no render Mixins, works identically on 26.1/26.2):
+ * mechanics (no render Mixins, works identically on 26.2/26.3):
  *
  *  - [net.minecraft.world.entity.Entity.setGlowingTag] makes the vanilla outline
  *    post-processor render the entity's silhouette, visible through walls;
  *  - the outline colour comes from the entity's scoreboard team colour
- *    (`Entity.getTeamColor()`), so we create one private client-side fake team per
- *    colour ("skyziyou_hl_<COLOR>") and add matched entities by scoreboard name
- *    (their UUID string).
+ *    (`Entity.getTeamColor()`, white when the team has none), so we create one private
+ *    client-side fake team per colour ("skyziyou_hl_<COLOR>") and move matched entities
+ *    into it by scoreboard name (their UUID string).
+ *
+ * Hypixel puts its mobs on its own (colourless) scoreboard teams, which is why a
+ * highlighted holder has to be taken over client-side — otherwise the outline stays
+ * white no matter which colour is picked. The displaced team is remembered and put
+ * back when the glow is released.
  *
  * Matching is **spawn-driven** (SkyHanni-style) instead of scanning every entity
  * every tick: Fabric's [ClientEntityEvents.ENTITY_LOAD] enqueues a newly tracked
@@ -86,7 +91,13 @@ object EntityHighlights {
      * user rule: the periodic reconcile must not evict it, and turning the name
      * highlights off must not clear it.
      */
-    private class Glow(val colorName: String, val scoreName: String, var forced: Boolean = false)
+    private class Glow(
+        val colorName: String,
+        val scoreName: String,
+        var forced: Boolean = false,
+        /** Team the holder belonged to before we took it over (Hypixel's own teams), restored on release. */
+        var previousTeam: PlayerTeam? = null,
+    )
 
     /** entityId -> currently applied colour + scoreboard name (member of our team + glowing). */
     private val glowing = HashMap<Int, Glow>()
@@ -241,6 +252,17 @@ object EntityHighlights {
                 iterator.remove()
                 continue
             }
+            // a server team packet can put the holder back into its own team, which would
+            // silently turn our coloured outline white again — take the membership back
+            val team = teams[glow.colorName]
+            if (team != null) {
+                val current = level.scoreboard.getPlayersTeam(glow.scoreName)
+                if (current !== team) {
+                    if (current != null) runCatching { level.scoreboard.removePlayerFromTeam(glow.scoreName, current) }
+                    if (glow.previousTeam == null) glow.previousTeam = current
+                    runCatching { level.scoreboard.addPlayerToTeam(glow.scoreName, team) }
+                }
+            }
             entity.setGlowFlag(true)
         }
     }
@@ -341,18 +363,22 @@ object EntityHighlights {
 
     /** Puts [entity] into the colour team (recolouring when needed) and flags it glowing. */
     private fun applyGlow(level: ClientLevel, entity: Entity, colorName: String, forced: Boolean = false) {
-        glowing[entity.id]?.let { if (it.colorName != colorName) removeFromTeam(level, it) }
+        val board = level.scoreboard
+        val name = entity.scoreboardName
+        // a recolour must not lose the team the holder was on before our first takeover
+        val displaced = glowing[entity.id]?.previousTeam
+        glowing[entity.id]?.let { removeFromBoard(board, it, restore = false) }
         val team = teamFor(level, colorName)
-        // Membership can move out from under us between scans: Hypixel itself puts some
-        // mobs on scoreboard teams, and other glow mods (SkyHanni/SBA/...) may own the
-        // holder too. addPlayerToTeam throws if it already belongs to ANY team, so only
-        // claim holders that are currently unassigned; an externally owned holder keeps
-        // its team's colour while the glow flag alone still gives it a white outline.
-        val currentTeam = level.scoreboard.getPlayersTeam(entity.scoreboardName)
-        if (currentTeam == null) {
-            level.scoreboard.addPlayerToTeam(entity.scoreboardName, team)
+        // Hypixel puts its mobs on scoreboard teams, and the outline colour is the TEAM colour:
+        // leaving such a holder in its own team gives the default white outline. Both 26.2 and
+        // 26.3 `addPlayerToTeam` move the entry out of any current team on their own, so the
+        // takeover is safe and purely client-side.
+        val current = board.getPlayersTeam(name)
+        if (current !== team) {
+            if (current != null) runCatching { board.removePlayerFromTeam(name, current) }
+            runCatching { board.addPlayerToTeam(name, team) }
         }
-        glowing[entity.id] = Glow(colorName, entity.scoreboardName, forced)
+        glowing[entity.id] = Glow(colorName, name, forced, displaced ?: current?.takeIf { it !== team })
         entity.setGlowFlag(true)
     }
 
@@ -416,6 +442,12 @@ object EntityHighlights {
         val fallback = java.util.Optional.of(runCatching { net.minecraft.world.scores.TeamColor.valueOf(colorName) }.getOrDefault(net.minecraft.world.scores.TeamColor.RED))
         val team = scoreboard.getPlayerTeam(teamName) ?: scoreboard.addPlayerTeam(teamName).apply {
             color = fallback
+            // vanilla teams default to seeing friendly invisibles; a highlighted invisible mob
+            // must stay invisible, so keep the same behaviour as having no team at all
+            setSeeFriendlyInvisibles(false)
+            // Hypixel hides mob name tags through its own team rules; adopting those mobs must
+            // not reveal a floating "Zombie" label above every highlighted one
+            setNameTagVisibility(net.minecraft.world.scores.Team.Visibility.NEVER)
         }
         teams[colorName] = team
         return team
@@ -432,10 +464,16 @@ object EntityHighlights {
         removeFromBoard(level.scoreboard, glow)
     }
 
-    private fun removeFromBoard(board: Scoreboard, glow: Glow) {
-        val team = teams[glow.colorName] ?: return
-        if (board.getPlayersTeam(glow.scoreName) === team) {
+    private fun removeFromBoard(board: Scoreboard, glow: Glow, restore: Boolean = true) {
+        val team = teams[glow.colorName]
+        if (team != null && board.getPlayersTeam(glow.scoreName) === team) {
             board.removePlayerFromTeam(glow.scoreName, team)
+        }
+        if (!restore) return
+        // put the holder back into Hypixel's team when it is still registered here
+        val previous = glow.previousTeam ?: return
+        if (board.getPlayerTeam(previous.name) === previous && board.getPlayersTeam(glow.scoreName) == null) {
+            runCatching { board.addPlayerToTeam(glow.scoreName, previous) }
         }
     }
 
