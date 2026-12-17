@@ -78,6 +78,17 @@ object I18n {
         "cat.invite.desc" to "Auto-invite players that PM you !invite.",
         "cat.highlights" to "Entity Highlights",
         "cat.highlights.desc" to "Glow living mobs by their name.",
+        "cat.inventory" to "Inventory",
+        "cat.inventory.desc" to "Loadout menu and other container quality of life.",
+
+        // inventory page
+        "inventory.auto_close" to "Close Loadouts after equipping",
+        "inventory.delay" to "Close delay: {0} ms",
+        "inventory.random" to "Random close delay",
+        "inventory.random_range" to "Random delay: {0} - {1} ticks",
+        "inventory.line1" to "§7Closes SkyBlock's Loadouts menu right after you equip a loadout.",
+        "inventory.line2" to "§7Closes on the server's equip confirmation, so a click that changes nothing keeps the menu open.",
+        "inventory.warn" to "§eRisk warning: using this cannot be verified as fully legit — use at your own risk.",
 
         // general page
         "general.version" to "§7Version §f{0}",
@@ -301,6 +312,17 @@ object I18n {
         "cat.invite.desc" to "私信你 !invite 时自动邀请入队。",
         "cat.highlights" to "实体高亮",
         "cat.highlights.desc" to "按生物名字给其添加发光轮廓。",
+        "cat.inventory" to "库存",
+        "cat.inventory.desc" to "Loadout 菜单等容器相关的便利功能。",
+
+        // inventory page
+        "inventory.auto_close" to "换装后自动关闭 Loadout 界面",
+        "inventory.delay" to "关闭延迟：{0} 毫秒",
+        "inventory.random" to "随机关闭延迟",
+        "inventory.random_range" to "随机延迟：{0} - {1} tick",
+        "inventory.line1" to "§7在 SkyBlock 的 Loadout 菜单里装备一套后自动关闭该界面。",
+        "inventory.line2" to "§7以服务器返回的装备成功消息为准，没有实际换装时界面保持打开。",
+        "inventory.warn" to "§e风险提示：此功能无法保证完全 legit，使用需自行承担风险。",
 
         // general page
         "general.version" to "§7版本 §f{0}",

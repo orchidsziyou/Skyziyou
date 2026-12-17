@@ -261,6 +261,19 @@ object SkyziyouConfig {
     /** User-defined entity name -> glow colour highlights; see [HighlightEntry]. */
     val entityHighlights: MutableList<HighlightEntry> = mutableListOf()
 
+    /** Close SkyBlock's Loadouts menu automatically after a loadout was equipped. */
+    var loadoutAutoClose: Boolean = false
+
+    /** Delay between the equip confirmation and closing the menu, in ms (100..1000). */
+    var loadoutCloseDelayMs: Int = 250
+
+    /** Pick a random tick delay in [loadoutRandomDelayMinTicks]..[loadoutRandomDelayMaxTicks] instead. */
+    var loadoutRandomDelay: Boolean = false
+
+    /** Random delay bounds in ticks (1..20; 1 tick = 50 ms). */
+    var loadoutRandomDelayMinTicks: Int = 2
+    var loadoutRandomDelayMaxTicks: Int = 4
+
     /** Auto Party Invite master switch: a PM containing only "!invite" runs "/p <sender>". */
     var autoInviteEnabled: Boolean = true
 
@@ -607,6 +620,15 @@ object SkyziyouConfig {
                     )
                 }
             }
+            // loadout menu
+            prim("loadoutAutoClose")?.let { loadoutAutoClose = it.asBoolean }
+            prim("loadoutCloseDelayMs")?.let { loadoutCloseDelayMs = it.asInt.coerceIn(100, 1000) }
+            prim("loadoutRandomDelay")?.let { loadoutRandomDelay = it.asBoolean }
+            prim("loadoutRandomDelayMinTicks")?.let { loadoutRandomDelayMinTicks = it.asInt.coerceIn(1, 20) }
+            prim("loadoutRandomDelayMaxTicks")?.let { loadoutRandomDelayMaxTicks = it.asInt.coerceIn(1, 20) }
+            if (loadoutRandomDelayMaxTicks < loadoutRandomDelayMinTicks) {
+                loadoutRandomDelayMaxTicks = loadoutRandomDelayMinTicks
+            }
             // mineshaft corpse report
             prim("corpseReportEnabled")?.let { corpseReportEnabled = it.asBoolean }
             prim("corpseReportHypixelOnly")?.let { corpseReportHypixelOnly = it.asBoolean }
@@ -785,6 +807,11 @@ object SkyziyouConfig {
                 highlightArray.add(entryObj)
             }
             obj.add("entityHighlights", highlightArray)
+            obj.addProperty("loadoutAutoClose", loadoutAutoClose)
+            obj.addProperty("loadoutCloseDelayMs", loadoutCloseDelayMs)
+            obj.addProperty("loadoutRandomDelay", loadoutRandomDelay)
+            obj.addProperty("loadoutRandomDelayMinTicks", loadoutRandomDelayMinTicks)
+            obj.addProperty("loadoutRandomDelayMaxTicks", loadoutRandomDelayMaxTicks)
             obj.addProperty("corpseReportEnabled", corpseReportEnabled)
             obj.addProperty("corpseReportHypixelOnly", corpseReportHypixelOnly)
             obj.addProperty("corpseReportDetailed", corpseReportDetailed)

@@ -4,6 +4,7 @@ import com.skyziyou.features.alert.ScreenAlertsScreen
 import com.skyziyou.features.chat.ChatRulesScreen
 import com.skyziyou.features.command.CommandAliasesScreen
 import com.skyziyou.features.highlight.EntityHighlightsScreen
+import com.skyziyou.features.inventory.LoadoutScreen
 import com.skyziyou.features.mineshaft.MineshaftCorpseScreen
 import com.skyziyou.features.party.AutoInviteConfigScreen
 import com.skyziyou.features.slayer.SlayerHealthScreen
@@ -34,6 +35,7 @@ enum class ConfigCategory(
     SLAYER("slayer.title", "cat.slayer.desc", { SlayerHealthScreen() }),
     INVITE("cat.invite", "cat.invite.desc", { AutoInviteConfigScreen() }),
     HIGHLIGHTS("cat.highlights", "cat.highlights.desc", { EntityHighlightsScreen() }),
+    INVENTORY("cat.inventory", "cat.inventory.desc", { LoadoutScreen() }),
 }
 
 /**

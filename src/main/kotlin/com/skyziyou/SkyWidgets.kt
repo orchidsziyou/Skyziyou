@@ -3,7 +3,10 @@ package com.skyziyou
 import net.minecraft.client.Minecraft
 import net.minecraft.client.gui.GuiGraphicsExtractor
 import net.minecraft.client.gui.components.AbstractSliderButton
+import net.minecraft.client.gui.components.AbstractWidget
 import net.minecraft.client.gui.components.Button
+import net.minecraft.client.gui.narration.NarrationElementOutput
+import net.minecraft.client.input.MouseButtonEvent
 import net.minecraft.network.chat.Component
 
 /**
@@ -174,5 +177,105 @@ class SkySlider(
             y + (height - 8) / 2,
             if (active) SkyTheme.TEXT else SkyTheme.TEXT_DIM,
         )
+    }
+}
+
+/**
+ * Dual-handle integer range slider: one track with two draggable knobs selecting an
+ * inclusive [minValue]..[maxValue] range. The low knob cannot pass the high one.
+ * [label] is re-read with the current bounds on every render; [onChange] receives the
+ * new pair whenever a drag moves a knob.
+ */
+class SkyRangeSlider(
+    x: Int,
+    y: Int,
+    width: Int,
+    private val minValue: Int,
+    private val maxValue: Int,
+    initialLow: Int,
+    initialHigh: Int,
+    private val label: (Int, Int) -> String,
+    private val onChange: (Int, Int) -> Unit,
+) : AbstractWidget(x, y, width, 20, Component.empty()) {
+
+    private enum class Handle { LOW, HIGH }
+
+    private var low = initialLow.coerceIn(minValue, maxValue)
+    private var high = initialHigh.coerceIn(low, maxValue)
+    private var dragging: Handle? = null
+
+    override fun onClick(event: MouseButtonEvent, doubleClick: Boolean) {
+        dragging = nearestHandle(event.x())
+        setFromMouse(event.x())
+    }
+
+    override fun onDrag(event: MouseButtonEvent, dragX: Double, dragY: Double) {
+        if (dragging != null) setFromMouse(event.x())
+    }
+
+    override fun onRelease(event: MouseButtonEvent) {
+        dragging = null
+    }
+
+    /** Picks the knob closest to the mouse; ties go to the low knob. */
+    private fun nearestHandle(mouseX: Double): Handle {
+        val lowDist = kotlin.math.abs(mouseX - knobX(low))
+        val highDist = kotlin.math.abs(mouseX - knobX(high))
+        return if (lowDist <= highDist) Handle.LOW else Handle.HIGH
+    }
+
+    /** Moves the dragged knob to the value under the mouse, clamping against the other knob. */
+    private fun setFromMouse(mouseX: Double) {
+        val steps = maxValue - minValue
+        if (steps <= 0) return
+        val ratio = ((mouseX - (x + 4)) / (width - 8)).coerceIn(0.0, 1.0)
+        val value = minValue + kotlin.math.round(ratio * steps).toInt()
+        when (dragging) {
+            Handle.LOW -> low = value.coerceIn(minValue, high)
+            Handle.HIGH -> high = value.coerceIn(low, maxValue)
+            null -> return
+        }
+        onChange(low, high)
+    }
+
+    private fun knobX(value: Int): Int {
+        val steps = (maxValue - minValue).coerceAtLeast(1)
+        return x + 4 + ((value - minValue).toDouble() / steps * (width - 8)).toInt()
+    }
+
+    override fun extractWidgetRenderState(
+        graphics: GuiGraphicsExtractor,
+        mouseX: Int,
+        mouseY: Int,
+        partialTick: Float,
+    ) {
+        graphics.fill(x, y, x + width, y + height, SkyTheme.BTN_BG)
+        val trackTop = y + height / 2 - 3
+        val trackBottom = y + height / 2 + 3
+        graphics.fill(x + 4, trackTop, x + width - 4, trackBottom, SkyTheme.ROW_BG)
+        val lowX = knobX(low)
+        val highX = knobX(high)
+        graphics.fill(
+            lowX, trackTop, highX, trackBottom,
+            if (active) 0xFF3F7A4E.toInt() else SkyTheme.ROW_HOVER,
+        )
+        val knobColor = if (active && (isHoveredOrFocused || dragging != null)) {
+            SkyTheme.TEXT
+        } else {
+            SkyTheme.BTN_HOVER
+        }
+        graphics.fill(lowX - 4, y + 1, lowX + 4, y + height - 1, knobColor)
+        graphics.fill(highX - 4, y + 1, highX + 4, y + height - 1, knobColor)
+        graphics.centeredText(
+            Minecraft.getInstance().font,
+            Component.literal(label(low, high)),
+            x + width / 2,
+            y + (height - 8) / 2,
+            if (active) SkyTheme.TEXT else SkyTheme.TEXT_DIM,
+        )
+    }
+
+    override fun updateWidgetNarration(output: NarrationElementOutput) {
+        defaultButtonNarrationText(output)
     }
 }

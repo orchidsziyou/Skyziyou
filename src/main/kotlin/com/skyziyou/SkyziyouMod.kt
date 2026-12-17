@@ -7,6 +7,7 @@ import com.skyziyou.features.chat.ChatRulesFeature
 import com.skyziyou.features.chat.ChatRulesToggle
 import com.skyziyou.features.command.CommandAliases
 import com.skyziyou.features.highlight.EntityHighlights
+import com.skyziyou.features.inventory.LoadoutAutoClose
 import com.skyziyou.features.mineshaft.CorpseHighlights
 import com.skyziyou.features.mineshaft.MineshaftCorpseReporter
 import com.skyziyou.features.party.AutoInviteFeature
@@ -44,6 +45,7 @@ object SkyziyouMod : ClientModInitializer {
         MineshaftCorpseReporter.register()
         ScreenAlerts.register()
         EntityHighlights.register()
+        LoadoutAutoClose.register()
         // registered after EntityHighlights: its tick handler must run first, otherwise a
         // level-change wipe could clear the corpse outlines applied in the same tick
         CorpseHighlights.register()
