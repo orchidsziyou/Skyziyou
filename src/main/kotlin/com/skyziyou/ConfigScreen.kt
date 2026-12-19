@@ -1,6 +1,7 @@
 package com.skyziyou
 
 import com.skyziyou.features.alert.ScreenAlertsScreen
+import com.skyziyou.features.archfiend.ArchfiendHelmetScreen
 import com.skyziyou.features.chat.ChatRulesScreen
 import com.skyziyou.features.command.CommandAliasesScreen
 import com.skyziyou.features.highlight.EntityHighlightsScreen
@@ -36,6 +37,7 @@ enum class ConfigCategory(
     INVITE("cat.invite", "cat.invite.desc", { AutoInviteConfigScreen() }),
     HIGHLIGHTS("cat.highlights", "cat.highlights.desc", { EntityHighlightsScreen() }),
     INVENTORY("cat.inventory", "cat.inventory.desc", { LoadoutScreen() }),
+    ARCHFIEND("cat.archfiend", "cat.archfiend.desc", { ArchfiendHelmetScreen() }),
 }
 
 /**

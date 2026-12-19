@@ -274,6 +274,33 @@ object SkyziyouConfig {
     var loadoutRandomDelayMinTicks: Int = 2
     var loadoutRandomDelayMaxTicks: Int = 4
 
+    /** Track High Class Archfiend Helmet doubled/deleted drops from chat. */
+    var archfiendTrackerEnabled: Boolean = true
+
+    /** Item name -> total quantity deleted by the High Class Archfiend Helmet. */
+    val archfiendDeleted: MutableMap<String, Int> = linkedMapOf()
+
+    /** Item name -> total quantity doubled (pre-double amount shown in the chat line). */
+    val archfiendDoubled: MutableMap<String, Int> = linkedMapOf()
+
+    /** Item name -> number of times a drop was deleted by the helmet. */
+    val archfiendDeletedTimes: MutableMap<String, Int> = linkedMapOf()
+
+    /** Item name -> number of times a drop was doubled by the helmet. */
+    val archfiendDoubledTimes: MutableMap<String, Int> = linkedMapOf()
+
+    /**
+     * Session-only copies of the Archfiend Helmet stats: emptied on every game launch
+     * and never written to disk, so they always describe the current session.
+     */
+    val archfiendSessionDeleted: MutableMap<String, Int> = linkedMapOf()
+    val archfiendSessionDoubled: MutableMap<String, Int> = linkedMapOf()
+    val archfiendSessionDeletedTimes: MutableMap<String, Int> = linkedMapOf()
+    val archfiendSessionDoubledTimes: MutableMap<String, Int> = linkedMapOf()
+
+    /** Days before the cached item table and prices are treated as stale (1..30). */
+    var archfiendPriceCacheDays: Int = 7
+
     /** Auto Party Invite master switch: a PM containing only "!invite" runs "/p <sender>". */
     var autoInviteEnabled: Boolean = true
 
@@ -446,6 +473,11 @@ object SkyziyouConfig {
      * defaults; IO errors are swallowed so the game can always start.
      */
     fun load() {
+        // every game launch starts with fresh session-only statistics
+        archfiendSessionDeleted.clear()
+        archfiendSessionDoubled.clear()
+        archfiendSessionDeletedTimes.clear()
+        archfiendSessionDoubledTimes.clear()
         migrateLegacyConfig()
         runCatching {
             // brand-new install: seed starter rules/aliases, persist them, then skip parsing
@@ -459,6 +491,18 @@ object SkyziyouConfig {
 
             // only accepts existing primitive values; a missing or mistyped field keeps the default
             fun prim(name: String) = obj.get(name)?.takeIf { it.isJsonPrimitive }
+
+            // item name -> total quantity maps for the Archfiend Helmet tracker; malformed entries are skipped
+            fun totals(name: String): Map<String, Int> {
+                val result = linkedMapOf<String, Int>()
+                val map = obj.get(name)?.takeIf { it.isJsonObject }?.asJsonObject ?: return result
+                for ((key, value) in map.entrySet()) {
+                    if (key.isBlank() || !value.isJsonPrimitive || !value.asJsonPrimitive.isNumber) continue
+                    val amount = runCatching { value.asInt }.getOrNull() ?: continue
+                    if (amount > 0) result[key] = amount
+                }
+                return result
+            }
 
             prim("language")?.let { if (it.asString == I18n.EN || it.asString == I18n.ZH) language = it.asString }
             prim("keybind")?.let { keybind = it.asInt }
@@ -629,6 +673,17 @@ object SkyziyouConfig {
             if (loadoutRandomDelayMaxTicks < loadoutRandomDelayMinTicks) {
                 loadoutRandomDelayMaxTicks = loadoutRandomDelayMinTicks
             }
+            // High Class Archfiend Helmet double/delete tracker
+            prim("archfiendTrackerEnabled")?.let { archfiendTrackerEnabled = it.asBoolean }
+            archfiendDeleted.clear()
+            archfiendDeleted.putAll(totals("archfiendDeleted"))
+            archfiendDoubled.clear()
+            archfiendDoubled.putAll(totals("archfiendDoubled"))
+            archfiendDeletedTimes.clear()
+            archfiendDeletedTimes.putAll(totals("archfiendDeletedTimes"))
+            archfiendDoubledTimes.clear()
+            archfiendDoubledTimes.putAll(totals("archfiendDoubledTimes"))
+            prim("archfiendPriceCacheDays")?.let { archfiendPriceCacheDays = it.asInt.coerceIn(1, 30) }
             // mineshaft corpse report
             prim("corpseReportEnabled")?.let { corpseReportEnabled = it.asBoolean }
             prim("corpseReportHypixelOnly")?.let { corpseReportHypixelOnly = it.asBoolean }
@@ -812,6 +867,20 @@ object SkyziyouConfig {
             obj.addProperty("loadoutRandomDelay", loadoutRandomDelay)
             obj.addProperty("loadoutRandomDelayMinTicks", loadoutRandomDelayMinTicks)
             obj.addProperty("loadoutRandomDelayMaxTicks", loadoutRandomDelayMaxTicks)
+            obj.addProperty("archfiendTrackerEnabled", archfiendTrackerEnabled)
+            val deletedObj = com.google.gson.JsonObject()
+            archfiendDeleted.forEach { (name, amount) -> deletedObj.addProperty(name, amount) }
+            obj.add("archfiendDeleted", deletedObj)
+            val doubledObj = com.google.gson.JsonObject()
+            archfiendDoubled.forEach { (name, amount) -> doubledObj.addProperty(name, amount) }
+            obj.add("archfiendDoubled", doubledObj)
+            val deletedTimesObj = com.google.gson.JsonObject()
+            archfiendDeletedTimes.forEach { (name, count) -> deletedTimesObj.addProperty(name, count) }
+            obj.add("archfiendDeletedTimes", deletedTimesObj)
+            val doubledTimesObj = com.google.gson.JsonObject()
+            archfiendDoubledTimes.forEach { (name, count) -> doubledTimesObj.addProperty(name, count) }
+            obj.add("archfiendDoubledTimes", doubledTimesObj)
+            obj.addProperty("archfiendPriceCacheDays", archfiendPriceCacheDays)
             obj.addProperty("corpseReportEnabled", corpseReportEnabled)
             obj.addProperty("corpseReportHypixelOnly", corpseReportHypixelOnly)
             obj.addProperty("corpseReportDetailed", corpseReportDetailed)
