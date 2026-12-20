@@ -40,6 +40,10 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
      */
     private var profitCountsDoubled = true
 
+    /** Analyze table ordering: default activity, highest profit first, or biggest loss first. */
+    private enum class SortMode { ACTIVITY, PROFIT, LOSS }
+    private var sortMode = SortMode.ACTIVITY
+
     /** Wall-clock time of the first Reset click (0 = not armed); the second click resets. */
     private var resetArmedAt = 0L
 
@@ -155,8 +159,21 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
             },
         )
 
-        // third row: on-screen alert value threshold
-        val thresholdW = 240
+        // third row: sort toggle (analyze only) + on-screen alert value threshold
+        val sortW = 112
+        val thresholdW = if (analysis) 196 else 240
+        val thirdRowW = thresholdW + if (analysis) 4 + sortW else 0
+        val thirdRowLeft = centerX(thirdRowW)
+        if (analysis) {
+            addRenderableWidget(
+                SkyButton(thirdRowLeft, 78, sortW, 20, Component.literal(sortLabel())) {
+                    sortMode = SortMode.entries[(sortMode.ordinal + 1) % SortMode.entries.size]
+                    scroll = 0
+                    it.message = Component.literal(sortLabel())
+                },
+            )
+        }
+        val thresholdX = thirdRowLeft + if (analysis) sortW + 4 else 0
         val thresholdSteps =
             (ArchfiendAlerts.MAX_THRESHOLD - ArchfiendAlerts.MIN_THRESHOLD) / ArchfiendAlerts.THRESHOLD_STEP
         val threshold = SkyziyouConfig.archfiendAlertThreshold
@@ -165,7 +182,7 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
             ((threshold - ArchfiendAlerts.MIN_THRESHOLD) / ArchfiendAlerts.THRESHOLD_STEP).coerceIn(0, thresholdSteps)
         addRenderableWidget(
             SkySlider(
-                centerX(thresholdW), 78, thresholdW,
+                thresholdX, 78, thresholdW,
                 {
                     I18n.t(
                         "archfiend.alert_threshold",
@@ -197,6 +214,14 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
 
     private fun profitModeLabel(): String =
         I18n.t(if (profitCountsDoubled) "archfiend.profit_mode_actual" else "archfiend.profit_mode_avg")
+
+    private fun sortLabel(): String = I18n.t(
+        when (sortMode) {
+            SortMode.ACTIVITY -> "archfiend.sort_active"
+            SortMode.PROFIT -> "archfiend.sort_profit"
+            SortMode.LOSS -> "archfiend.sort_loss"
+        },
+    )
 
     private fun deletedMap(): Map<String, Int> = when {
         showSession && showTimes -> SkyziyouConfig.archfiendSessionDeletedTimes
@@ -272,43 +297,58 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
         var totalProfit = 0L
         var hasPriced = false
         var hasUnpriced = false
+        // profit always derives from the quantity totals of the chosen scope,
+        // independent of the times toggle; totals cover every row, not just the visible page
+        val analyzed = rows.map { (name, doubled, deleted) ->
+            val qtyDoubled = doubledQtyMap()[name] ?: 0
+            val qtyDeleted = deletedQtyMap()[name] ?: 0
+            val profitQty = if (profitCountsDoubled) qtyDoubled * 2 - qtyDeleted else qtyDoubled - qtyDeleted
+            val price = ArchfiendPrices.priceOf(name)
+            val profit = price?.let { profitQty.toLong() * it }
+            if (profit != null) {
+                totalProfit += profit
+                hasPriced = true
+            } else if (profitQty != 0) {
+                hasUnpriced = true
+            }
+            AnalysisRow(name, doubled, deleted, profit)
+        }
 
-        if (rows.isEmpty()) {
+        if (analyzed.isEmpty()) {
             graphics.text(font, I18n.t("archfiend.empty"), leftX + 6, startY, SkyTheme.TEXT_DIM, false)
         } else {
+            val displayRows = when (sortMode) {
+                SortMode.ACTIVITY -> analyzed
+                SortMode.PROFIT -> analyzed.sortedWith(
+                    compareByDescending<AnalysisRow> { it.profit != null }
+                        .thenByDescending { it.profit ?: 0L }
+                        .thenByDescending { it.doubled + it.deleted },
+                )
+                SortMode.LOSS -> analyzed.sortedWith(
+                    compareByDescending<AnalysisRow> { it.profit != null }
+                        .thenBy { it.profit ?: 0L }
+                        .thenByDescending { it.doubled + it.deleted },
+                )
+            }
             val visible = visibleRows()
             for (row in 0 until visible) {
                 val index = scroll + row
-                if (index >= rows.size) break
-                val (name, doubled, deleted) = rows[index]
+                if (index >= displayRows.size) break
+                val entry = displayRows[index]
                 val y = startY + row * rowH
-                val net = doubled - deleted
-                // profit always derives from the quantity totals of the chosen scope,
-                // independent of the times toggle
-                val qtyDoubled = doubledQtyMap()[name] ?: 0
-                val qtyDeleted = deletedQtyMap()[name] ?: 0
-                val profitQty = if (profitCountsDoubled) qtyDoubled * 2 - qtyDeleted else qtyDoubled - qtyDeleted
-                val price = ArchfiendPrices.priceOf(name)
-                val profit = price?.let { profitQty.toLong() * it }
-                if (profit != null) {
-                    totalProfit += profit
-                    hasPriced = true
-                } else if (profitQty != 0) {
-                    hasUnpriced = true
-                }
-
-                graphics.text(font, font.plainSubstrByWidth(name, nameMax), leftX + 6, y, SkyTheme.TEXT, false)
-                rightText(graphics, "+$doubled", dblRight, y, 0xFF6BD67B.toInt())
-                rightText(graphics, "-$deleted", delRight, y, 0xFFFF6B6B.toInt())
+                val net = entry.doubled - entry.deleted
+                graphics.text(font, font.plainSubstrByWidth(entry.name, nameMax), leftX + 6, y, SkyTheme.TEXT, false)
+                rightText(graphics, "+${entry.doubled}", dblRight, y, 0xFF6BD67B.toInt())
+                rightText(graphics, "-${entry.deleted}", delRight, y, 0xFFFF6B6B.toInt())
                 rightText(
                     graphics, signed(net), netRight, y,
                     if (net > 0) 0xFF6BD67B.toInt() else if (net < 0) 0xFFFF6B6B.toInt() else SkyTheme.TEXT_DIM,
                 )
-                val profitText = profit?.let { signedCoins(it) } ?: "—"
+                val profitText = entry.profit?.let { signedCoins(it) } ?: "—"
                 val profitColor = when {
-                    profit == null -> SkyTheme.TEXT_DIM
-                    profit > 0 -> 0xFF6BD67B.toInt()
-                    profit < 0 -> 0xFFFF6B6B.toInt()
+                    entry.profit == null -> SkyTheme.TEXT_DIM
+                    entry.profit > 0 -> 0xFF6BD67B.toInt()
+                    entry.profit < 0 -> 0xFFFF6B6B.toInt()
                     else -> SkyTheme.TEXT_DIM
                 }
                 rightText(graphics, profitText, profitRight, y, profitColor)
@@ -364,6 +404,8 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
         value < 0 -> 0xFFFF6B6B.toInt()
         else -> SkyTheme.TEXT_DIM
     }
+
+    private data class AnalysisRow(val name: String, val doubled: Int, val deleted: Int, val profit: Long?)
 
     /** Union of both maps: (item, doubled value, deleted value), most active items first. */
     private fun analysisRows(): List<Triple<String, Int, Int>> {
