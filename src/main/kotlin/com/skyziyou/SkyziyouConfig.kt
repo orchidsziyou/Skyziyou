@@ -277,6 +277,12 @@ object SkyziyouConfig {
     /** Track High Class Archfiend Helmet doubled/deleted drops from chat. */
     var archfiendTrackerEnabled: Boolean = true
 
+    /** Show an on-screen alert for doubled/deleted drops above [archfiendAlertThreshold]. */
+    var archfiendAlertsEnabled: Boolean = true
+
+    /** Minimum drop value in coins that triggers an on-screen alert (500k..10M). */
+    var archfiendAlertThreshold: Int = 1_000_000
+
     /** Item name -> total quantity deleted by the High Class Archfiend Helmet. */
     val archfiendDeleted: MutableMap<String, Int> = linkedMapOf()
 
@@ -675,6 +681,10 @@ object SkyziyouConfig {
             }
             // High Class Archfiend Helmet double/delete tracker
             prim("archfiendTrackerEnabled")?.let { archfiendTrackerEnabled = it.asBoolean }
+            prim("archfiendAlertsEnabled")?.let { archfiendAlertsEnabled = it.asBoolean }
+            prim("archfiendAlertThreshold")?.let {
+                archfiendAlertThreshold = it.asInt.coerceIn(500_000, 10_000_000)
+            }
             archfiendDeleted.clear()
             archfiendDeleted.putAll(totals("archfiendDeleted"))
             archfiendDoubled.clear()
@@ -733,6 +743,9 @@ object SkyziyouConfig {
         )
         chatRules.add(
             ChatRuleEntry(pattern = "@[me] boop", action = "/boop [player]", channel = "GUILD", regex = true),
+        )
+        chatRules.add(
+            ChatRuleEntry(pattern = "@[me] p", action = "/p [player]", channel = "GUILD", regex = true),
         )
         aliases.add(CommandAliasEntry(alias = "/pl", target = "/p leave"))
     }
@@ -868,6 +881,8 @@ object SkyziyouConfig {
             obj.addProperty("loadoutRandomDelayMinTicks", loadoutRandomDelayMinTicks)
             obj.addProperty("loadoutRandomDelayMaxTicks", loadoutRandomDelayMaxTicks)
             obj.addProperty("archfiendTrackerEnabled", archfiendTrackerEnabled)
+            obj.addProperty("archfiendAlertsEnabled", archfiendAlertsEnabled)
+            obj.addProperty("archfiendAlertThreshold", archfiendAlertThreshold)
             val deletedObj = com.google.gson.JsonObject()
             archfiendDeleted.forEach { (name, amount) -> deletedObj.addProperty(name, amount) }
             obj.add("archfiendDeleted", deletedObj)

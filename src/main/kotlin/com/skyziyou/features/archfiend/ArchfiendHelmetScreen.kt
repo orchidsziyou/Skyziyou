@@ -32,24 +32,42 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
     private var showTimes = false
 
     /** False = all-time totals; true = the current game session's stats only. */
-    private var showSession = false
+    private var showSession = true
+
+    /**
+     * True = profit counts doubled drops at their doubled amount (2 * doubled - deleted);
+     * false = profit counts only the gain over the baseline (doubled - deleted).
+     */
+    private var profitCountsDoubled = true
+
+    /** Wall-clock time of the first Reset click (0 = not armed); the second click resets. */
+    private var resetArmedAt = 0L
 
     private val rowH = 12
-    private val startY = 96
+    private val startY = 124
     private val bottomReserve = 84
+    private val resetConfirmMs = 3_000L
 
     override fun buildPage() {
-        val topLeft = centerX(368)
+        resetArmedAt = 0L
+        val topLeft = centerX(450)
 
         addRenderableWidget(
             toggleButton(
                 I18n.t("archfiend.enabled"),
                 SkyziyouConfig.archfiendTrackerEnabled,
-                topLeft, 26, 140,
+                topLeft, 26, 112,
             ) { SkyziyouConfig.archfiendTrackerEnabled = it },
         )
         addRenderableWidget(
-            SkyButton(topLeft + 144, 26, 96, 20, Component.literal(modeLabel())) {
+            toggleButton(
+                I18n.t("archfiend.alert_enabled"),
+                SkyziyouConfig.archfiendAlertsEnabled,
+                topLeft + 116, 26, 112,
+            ) { SkyziyouConfig.archfiendAlertsEnabled = it },
+        )
+        addRenderableWidget(
+            SkyButton(topLeft + 232, 26, 90, 20, Component.literal(modeLabel())) {
                 showTimes = !showTimes
                 scroll = 0
                 it.message = Component.literal(modeLabel())
@@ -57,7 +75,7 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
         )
         addRenderableWidget(
             SkyButton(
-                topLeft + 248, 26, 56, 20,
+                topLeft + 326, 26, 56, 20,
                 Component.literal(I18n.t(if (analysis) "common.back" else "archfiend.analyze")),
             ) {
                 analysis = !analysis
@@ -67,29 +85,38 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
         )
         addRenderableWidget(
             SkyButton(
-                topLeft + 308, 26, 64, 20,
+                topLeft + 386, 26, 64, 20,
                 Component.literal(I18n.t("archfiend.reset")),
                 style = SkyButton.Style.DANGER,
             ) {
-                SkyziyouConfig.archfiendDeleted.clear()
-                SkyziyouConfig.archfiendDoubled.clear()
-                SkyziyouConfig.archfiendDeletedTimes.clear()
-                SkyziyouConfig.archfiendDoubledTimes.clear()
-                SkyziyouConfig.archfiendSessionDeleted.clear()
-                SkyziyouConfig.archfiendSessionDoubled.clear()
-                SkyziyouConfig.archfiendSessionDeletedTimes.clear()
-                SkyziyouConfig.archfiendSessionDoubledTimes.clear()
-                SkyziyouConfig.save()
-                scroll = 0
-                rebuildWidgets()
+                val now = System.currentTimeMillis()
+                if (resetArmedAt == 0L || now - resetArmedAt > resetConfirmMs) {
+                    resetArmedAt = now
+                    it.message = Component.literal(I18n.t("archfiend.reset_confirm"))
+                } else {
+                    resetArmedAt = 0L
+                    SkyziyouConfig.archfiendDeleted.clear()
+                    SkyziyouConfig.archfiendDoubled.clear()
+                    SkyziyouConfig.archfiendDeletedTimes.clear()
+                    SkyziyouConfig.archfiendDoubledTimes.clear()
+                    SkyziyouConfig.archfiendSessionDeleted.clear()
+                    SkyziyouConfig.archfiendSessionDoubled.clear()
+                    SkyziyouConfig.archfiendSessionDeletedTimes.clear()
+                    SkyziyouConfig.archfiendSessionDoubledTimes.clear()
+                    SkyziyouConfig.save()
+                    scroll = 0
+                    rebuildWidgets()
+                }
             },
         )
 
-        // second row: scope toggle (total / session), cache lifetime slider, refresh (analyze only)
+        // second row: scope toggle (total / session), profit algorithm (analyze only),
+        // cache lifetime slider, refresh prices (always available)
         val scopeW = 96
+        val profitW = 112
         val refreshW = 95
-        val sliderW = if (analysis) 200 else 240
-        val rowW = scopeW + 4 + sliderW + if (analysis) 4 + refreshW else 0
+        val sliderW = if (analysis) 140 else 240
+        val rowW = scopeW + 4 + (if (analysis) profitW + 4 else 0) + sliderW + 4 + refreshW
         val rowLeft = centerX(rowW)
         addRenderableWidget(
             SkyButton(rowLeft, 52, scopeW, 20, Component.literal(scopeLabel())) {
@@ -99,7 +126,18 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
             },
         )
 
-        val sliderX = rowLeft + scopeW + 4
+        var cursorX = rowLeft + scopeW + 4
+        if (analysis) {
+            addRenderableWidget(
+                SkyButton(cursorX, 52, profitW, 20, Component.literal(profitModeLabel())) {
+                    profitCountsDoubled = !profitCountsDoubled
+                    it.message = Component.literal(profitModeLabel())
+                },
+            )
+            cursorX += profitW + 4
+        }
+
+        val sliderX = cursorX
         val days = SkyziyouConfig.archfiendPriceCacheDays.coerceIn(1, 30)
         addRenderableWidget(
             SkySlider(
@@ -111,22 +149,54 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
             },
         )
 
-        if (analysis) {
-            addRenderableWidget(
-                SkyButton(sliderX + sliderW + 4, 52, refreshW, 20, Component.literal(I18n.t("archfiend.refresh"))) {
-                    ArchfiendPrices.refresh(analysisRows().map { it.first })
+        addRenderableWidget(
+            SkyButton(sliderX + sliderW + 4, 52, refreshW, 20, Component.literal(I18n.t("archfiend.refresh"))) {
+                ArchfiendPrices.refresh(allTrackedNames())
+            },
+        )
+
+        // third row: on-screen alert value threshold
+        val thresholdW = 240
+        val thresholdSteps =
+            (ArchfiendAlerts.MAX_THRESHOLD - ArchfiendAlerts.MIN_THRESHOLD) / ArchfiendAlerts.THRESHOLD_STEP
+        val threshold = SkyziyouConfig.archfiendAlertThreshold
+            .coerceIn(ArchfiendAlerts.MIN_THRESHOLD, ArchfiendAlerts.MAX_THRESHOLD)
+        val thresholdStepIndex =
+            ((threshold - ArchfiendAlerts.MIN_THRESHOLD) / ArchfiendAlerts.THRESHOLD_STEP).coerceIn(0, thresholdSteps)
+        addRenderableWidget(
+            SkySlider(
+                centerX(thresholdW), 78, thresholdW,
+                {
+                    I18n.t(
+                        "archfiend.alert_threshold",
+                        formatCoins(SkyziyouConfig.archfiendAlertThreshold.toLong()),
+                    )
                 },
-            )
-        }
+                thresholdStepIndex.toFloat() / thresholdSteps,
+            ) { fraction ->
+                val steps = (fraction * thresholdSteps).roundToInt().coerceIn(0, thresholdSteps)
+                SkyziyouConfig.archfiendAlertThreshold =
+                    ArchfiendAlerts.MIN_THRESHOLD + steps * ArchfiendAlerts.THRESHOLD_STEP
+            },
+        )
 
         scroll = scroll.coerceIn(0, maxScroll())
     }
+
+    /** Every item name kept in the lifetime and session maps, for a full price refresh. */
+    private fun allTrackedNames(): List<String> =
+        (SkyziyouConfig.archfiendDeleted.keys + SkyziyouConfig.archfiendDoubled.keys +
+            SkyziyouConfig.archfiendSessionDeleted.keys + SkyziyouConfig.archfiendSessionDoubled.keys
+            ).distinct()
 
     private fun modeLabel(): String =
         I18n.t(if (showTimes) "archfiend.mode_times" else "archfiend.mode_total")
 
     private fun scopeLabel(): String =
         I18n.t(if (showSession) "archfiend.scope_session" else "archfiend.scope_total")
+
+    private fun profitModeLabel(): String =
+        I18n.t(if (profitCountsDoubled) "archfiend.profit_mode_actual" else "archfiend.profit_mode_avg")
 
     private fun deletedMap(): Map<String, Int> = when {
         showSession && showTimes -> SkyziyouConfig.archfiendSessionDeletedTimes
@@ -215,13 +285,15 @@ class ArchfiendHelmetScreen : BaseConfigScreen("cat.archfiend") {
                 val net = doubled - deleted
                 // profit always derives from the quantity totals of the chosen scope,
                 // independent of the times toggle
-                val qtyNet = (doubledQtyMap()[name] ?: 0) - (deletedQtyMap()[name] ?: 0)
+                val qtyDoubled = doubledQtyMap()[name] ?: 0
+                val qtyDeleted = deletedQtyMap()[name] ?: 0
+                val profitQty = if (profitCountsDoubled) qtyDoubled * 2 - qtyDeleted else qtyDoubled - qtyDeleted
                 val price = ArchfiendPrices.priceOf(name)
-                val profit = price?.let { qtyNet.toLong() * it }
+                val profit = price?.let { profitQty.toLong() * it }
                 if (profit != null) {
                     totalProfit += profit
                     hasPriced = true
-                } else if (qtyNet != 0) {
+                } else if (profitQty != 0) {
                     hasUnpriced = true
                 }
 

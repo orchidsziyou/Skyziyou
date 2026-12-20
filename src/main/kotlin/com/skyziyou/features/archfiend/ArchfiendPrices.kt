@@ -134,10 +134,14 @@ object ArchfiendPrices {
      * Ensures the cached item table and the prices for [names] are fresh; when anything
      * is missing or expired, starts a background fetch (no-op while one is running, and
      * no automatic retry for a short cooldown after a failure).
+     *
+     * @return true when a fetch is running or was just started (the caller may wait
+     * for [loading] to become false), false when there is nothing to fetch or a
+     * failure cooldown blocks it.
      */
-    fun requestPrices(names: Collection<String>) {
+    fun requestPrices(names: Collection<String>): Boolean {
         ensureDiskLoaded()
-        if (names.isEmpty()) return
+        if (names.isEmpty()) return false
         val snapshot = names.toList()
         val gen: Int
         synchronized(lock) {
@@ -150,9 +154,9 @@ object ArchfiendPrices {
                 val entry = priceEntries[tag] ?: return@any true
                 now - entry.fetchedAt > ttl
             }
-            if (!needItems && !needPrices) return
-            if (lastError != null && now - lastFailureAt < RETRY_COOLDOWN_MS) return
-            if (!running.compareAndSet(false, true)) return
+            if (!needItems && !needPrices) return false
+            if (lastError != null && now - lastFailureAt < RETRY_COOLDOWN_MS) return false
+            if (!running.compareAndSet(false, true)) return true
             gen = generation
             loading = true
             lastError = null
@@ -161,6 +165,7 @@ object ArchfiendPrices {
             isDaemon = true
             start()
         }
+        return true
     }
 
     /** Drops the whole cache (memory + disk) and starts fetching again right away. */

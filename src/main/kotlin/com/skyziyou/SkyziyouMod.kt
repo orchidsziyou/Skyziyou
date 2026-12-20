@@ -2,6 +2,7 @@ package com.skyziyou
 
 import com.skyziyou.features.ActionQueue
 import com.skyziyou.features.alert.ScreenAlerts
+import com.skyziyou.features.archfiend.ArchfiendAlerts
 import com.skyziyou.features.archfiend.ArchfiendHelmetTracker
 import com.skyziyou.features.chat.ChatClassifier
 import com.skyziyou.features.chat.ChatRulesFeature
@@ -48,6 +49,7 @@ object SkyziyouMod : ClientModInitializer {
         EntityHighlights.register()
         LoadoutAutoClose.register()
         ArchfiendHelmetTracker.register()
+        ArchfiendAlerts.register()
         // registered after EntityHighlights: its tick handler must run first, otherwise a
         // level-change wipe could clear the corpse outlines applied in the same tick
         CorpseHighlights.register()

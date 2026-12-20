@@ -24,7 +24,7 @@ plugins {
 }
 
 group = "com.skyziyou"
-version = "1.8.0-beta"
+version = "1.8.0-beta.2"
 
 base {
     archivesName.set("Skyziyou-Fabric+mc$node")

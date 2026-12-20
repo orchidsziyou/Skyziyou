@@ -63,6 +63,7 @@ object ArchfiendHelmetTracker {
         sessionTotals[name] = (sessionTotals[name] ?: 0) + amount
         sessionTimes[name] = (sessionTimes[name] ?: 0) + 1
         SkyziyouConfig.save()
+        ArchfiendAlerts.onEvent(doubled, name, amount)
     }
 
     /** True when the local player's head slot holds the High Class Archfiend Helmet. */
